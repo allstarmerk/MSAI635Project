@@ -19,6 +19,8 @@ def runs(tmp_path):
                  "lr_power": 0.6, "eps_start": 1.0, "eps_end": 0.05, "eps_decay_frac": 0.5}
         for method in methods
     }
+    agents["dqn"] = {"checkpoint": "dqn.npz", "gamma": 1.0, "hidden_dim": 16}
+    methods.append("dqn")
     run_dirs = []
     for run_index, seed in enumerate((3, 17)):
         directory = tmp_path / f"run-{seed}"
@@ -39,9 +41,9 @@ def runs(tmp_path):
         rows = []
         for market, base_pnl in enumerate((3.0, 1.0, 2.0)):
             # The Q-learning delta has additive row and column effects.
-            deltas = {"fixed_spread": 0.0, "q_learning": 2 * run_index + market - 1, "sarsa": 0.5}
-            for strategy, delta in deltas.items():
-                pnl = base_pnl + delta
+            pnls = {"fixed_spread": base_pnl, "q_learning": base_pnl + 2 * run_index + market - 1,
+                    "sarsa": base_pnl + 0.5, "dqn": 0.1 if run_index == 0 else 2 * base_pnl}
+            for strategy, pnl in pnls.items():
                 rows.append({"strategy": strategy, "eval_seed": 100 + market, "pnl": pnl,
                              "rms_inventory": 2.0, "fill_ratio": 0.4 if market < 2 else np.nan,
                              "terminal_inv": 1.0, "liquidation_cost": params.c,
@@ -64,6 +66,14 @@ def test_comparison_separates_training_and_market_variation(tmp_path, runs):
     per_seed = pd.read_csv(out / "per_training_seed.csv")
     q_runs = per_seed[per_seed["strategy"] == "q_learning"].set_index("training_market_seed")
     assert q_runs["pnl"].to_dict() == {3: 2.0, 17: 4.0}
+    np.testing.assert_allclose(q_runs.loc[[3, 17], "pnl_sharpe"], [2.0, 4.0])
+    assert means.loc["q_learning", "pnl_sharpe"] == pytest.approx(3.0)
+    assert means.loc["q_learning", "n_pnl_sharpe_policies"] == 2
+    dqn = per_seed[per_seed["strategy"] == "dqn"].set_index("training_market_seed")
+    assert pd.isna(dqn.loc[3, "pnl_sharpe"])
+    assert dqn.loc[17, "pnl_sharpe"] == pytest.approx(2.0)
+    assert means.loc["dqn", "pnl_sharpe"] == pytest.approx(2.0)
+    assert means.loc["dqn", "n_pnl_sharpe_policies"] == 1
 
     contrasts = pd.read_csv(out / "contrasts.csv").set_index(["strategy", "metric"])
     q = contrasts.loc[("q_learning", "pnl")]
@@ -76,6 +86,41 @@ def test_comparison_separates_training_and_market_variation(tmp_path, runs):
     sarsa = contrasts.loc[("sarsa", "pnl")]
     np.testing.assert_allclose(sarsa[["mean_delta", "ci95_low", "ci95_high"]].to_numpy(dtype=float), 0.5)
     assert contrasts.loc[("q_learning", "fill_ratio"), "n_eval_seeds"] == 2
+    assert "pnl_sharpe" not in contrasts.index.get_level_values("metric")
+    assert not (out / "learned_contrasts.csv").exists()
+
+
+def test_learned_contrast_pairs_training_and_market_seeds(tmp_path, runs):
+    out = tmp_path / "comparison"
+    with pytest.warns(UserWarning, match="fill_ratio uses 2/3"):
+        compare_runs(runs[::-1], out, paired_reference="q_learning")
+    contrasts = pd.read_csv(out / "learned_contrasts.csv")
+    assert set(contrasts["reference_strategy"]) == {"q_learning"}
+    assert contrasts.groupby("strategy")["metric"].nunique().to_dict() == {"sarsa": 6, "dqn": 6}
+    pnl = contrasts.set_index(["strategy", "metric"]).loc[("dqn", "pnl")]
+    # DQN - Q rows are [-1.9, -0.9, -2.9] and [2, -1, -1].
+    assert pnl["mean_delta"] == pytest.approx(-0.95)
+    assert pnl["training_sd"] == pytest.approx(1.9 / np.sqrt(2))
+    assert pnl["market_se"] == pytest.approx(1 / np.sqrt(3))
+    assert pnl["ci95_low"] < pnl["mean_delta"] < pnl["ci95_high"]
+    with pytest.raises(ValueError, match="paired reference must be a trained method"):
+        compare_runs(runs, out, paired_reference="fixed_spread")
+
+
+def test_single_market_has_no_episode_pnl_ratio(tmp_path, runs):
+    directory = runs[0]
+    manifest_path = directory / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest.update(evaluation_episodes_per_strategy=1, eval_seed_stop_exclusive=101)
+    manifest_path.write_text(json.dumps(manifest))
+    path = directory / "zeta-0.1" / "episodes.csv"
+    episodes = pd.read_csv(path)
+    episodes[episodes["eval_seed"] == 100].to_csv(path, index=False)
+    out = tmp_path / "single-market"
+    compare_runs([directory], out)
+    summary = pd.read_csv(out / "strategy_means.csv")
+    assert summary["pnl_sharpe"].isna().all()
+    assert (summary["n_pnl_sharpe_policies"] == 0).all()
 
 
 def test_comparison_rejects_duplicate_training_or_missing_market(tmp_path, runs):

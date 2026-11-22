@@ -14,10 +14,13 @@ def plot_comparison(summary_dir: Path, output: Path) -> None:
     means = pd.read_csv(summary_dir / "strategy_means.csv").set_index("strategy")
     if not means.index.is_unique:
         raise ValueError("Expected one mean per strategy")
-    methods = {
-        "q_learning": ("Q-learning", "#2166A0", "o", -0.09),
-        "sarsa": ("SARSA", "#AE4823", "^", 0.09),
+    styles = {
+        "q_learning": ("Q-learning", "#2166A0", "o"),
+        "sarsa": ("SARSA", "#AE4823", "^"),
+        "dqn": ("DQN", "#08775D", "D"),
     }
+    methods = [name for name in means.index if name != "fixed_spread"]
+    offsets = (np.arange(len(methods)) - (len(methods) - 1) / 2) * 0.18
     metrics = {"pnl": "Liquidated PnL (cash units)", "rms_inventory": "RMS inventory (units)"}
     trained = per_seed[per_seed["strategy"].isin(methods)]
     by_seed = trained.pivot(index="training_market_seed", columns="strategy", values=list(metrics))
@@ -33,7 +36,8 @@ def plot_comparison(summary_dir: Path, output: Path) -> None:
 
     for ax, (metric, label) in zip(axes, metrics.items()):
         ax.axvspan(mean_x - 0.48, mean_x + 0.48, color="#EFF2F5", zorder=0)
-        for method, (name, color, marker, offset) in methods.items():
+        for method, offset in zip(methods, offsets):
+            name, color, marker = styles[method]
             ax.scatter(x + offset, by_seed[metric, method], label=name, marker=marker,
                        s=42, color=color, zorder=3)
             ax.scatter(mean_x + offset, means.loc[method, metric], marker=marker,
@@ -55,7 +59,7 @@ def plot_comparison(summary_dir: Path, output: Path) -> None:
     fig.text(0.09, 0.86, f"{n_eval:,} evaluation episodes per policy   ·   ζ = {zeta:g}",
              fontsize=10, color="#474F59")
     fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center",
-               ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.01))
+               ncol=len(methods) + 1, frameon=False, bbox_to_anchor=(0.5, -0.01))
     fig.supxlabel("Training market seed", y=0.10, fontsize=10)
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=220, bbox_inches="tight", pad_inches=0.14)

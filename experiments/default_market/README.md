@@ -4,11 +4,11 @@
 
 Across all eight training seeds, both learned strategies held less inventory and earned less liquidated PnL than fixed-spread on the held-out markets. Q-learning reduced mean episode RMS inventory by 35.9% at a 6.8% PnL cost. SARSA reduced it by 71.7% at a 5.2% PnL cost. Under the prespecified inventory penalty of 0.1, SARSA had the highest mean penalized return. PnL uses cash units per 200-step episode.
 
-| Strategy | Liquidated PnL | RMS inventory (units) | Fill ratio | Mean final absolute inventory (units) | Penalized return |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Fixed-spread | 2.837 | 7.163 | 36.37% | 8.622 | −0.265 |
-| Q-learning | 2.645 | 4.591 | 38.90% | 4.447 | 1.478 |
-| SARSA | 2.690 | 2.029 | 35.71% | 1.653 | 2.450 |
+| Strategy | Liquidated PnL | RMS inventory (units) | Fill ratio | Episode PnL mean/std | Mean final absolute inventory (units) | Penalized return |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixed-spread | 2.837 | 7.163 | 36.37% | 2.479 | 8.622 | −0.265 |
+| Q-learning | 2.645 | 4.591 | 38.90% | 3.797 | 4.447 | 1.478 |
+| SARSA | 2.690 | 2.029 | 35.71% | 6.879 | 1.653 | 2.450 |
 
 | Difference from fixed-spread | Mean PnL difference (approx. 95% interval) | Mean RMS inventory difference (approx. 95% interval) |
 | --- | ---: | ---: |
@@ -35,9 +35,11 @@ The question is whether the inventory reduction seen in the smoke run persists a
 | Action-selection seeds during training | Each training market seed plus one |
 | Held-out evaluation seeds | 2,000,000 through 2,000,999 inclusive, shared across all policies |
 
-The primary outcomes are liquidated episode PnL in price units and post-trade RMS inventory in asset units. Fill ratio, absolute final inventory, liquidation charge and cumulative penalized return provide additional context. All eight policies trained by each algorithm are included with equal weight. The fixed-spread policy has one set of 1,000 outcomes.
+The primary outcomes are liquidated episode PnL in price units and post-trade RMS inventory in asset units. Fill ratio measures the share of incoming orders filled. Absolute final inventory, liquidation charge and cumulative penalized return provide additional context. All eight policies trained by each algorithm are included with equal weight. The fixed-spread policy has one set of 1,000 outcomes.
 
-For each metric, subtract the fixed-spread result at the same evaluation seed. Report the mean difference, the standard deviation of the eight training-run mean differences, and the standard error across the 1,000 market seeds after averaging over trained policies. Approximate 95% percentile intervals resample both training runs and evaluation seeds independently, keeping each sampled market seed together across strategies (4,000 replicates, RNG seed 635). These are pointwise intervals. The shared evaluation seeds define the pairing. The simulator uses a single random generator, so exact common exogenous paths across arbitrary configurations are not assumed.
+For each policy, `pnl_sharpe` divides its mean liquidated episode PnL by the sample standard deviation of those outcomes across the 1,000 held-out markets (`ddof=1`). This dimensionless, unannualized ratio summarizes episode-to-episode profitability relative to its variability. Each strategy's reported value gives equal weight to the individual policy ratios. A single market or constant PnL leaves the ratio undefined. The strategy mean uses the defined ratios and is blank when there are none. The `n_pnl_sharpe_policies` column reports the number used. All 17 unique policies had a defined ratio here.
+
+For each of the six per-episode metrics, subtract the fixed-spread result at the same evaluation seed. Report the mean difference, the standard deviation of the eight training-run mean differences, and the standard error across the 1,000 market seeds after averaging over trained policies. Approximate 95% percentile intervals resample both training runs and evaluation seeds independently, keeping each sampled market seed together across strategies (4,000 replicates, RNG seed 635). These are pointwise intervals. The shared evaluation seeds define the pairing. The simulator uses a single random generator, so exact common exogenous paths across arbitrary configurations are not assumed.
 
 Profitability is reported as a measured PnL difference and percentage of baseline PnL. No economic equivalence margin or tolerance for forgone PnL has been specified. The held-out panel is reserved for this fixed comparison.
 

@@ -1,9 +1,12 @@
 """Compare independently trained policies on the same held-out market seeds.
 
-Contrasts are learned policy minus fixed_spread, paired by evaluation seed. The
+Contrasts are learned policy minus fixed_spread, paired by evaluation seed.
+An optional learned reference also pairs methods within each training run. The
 95% percentile intervals resample training runs and evaluation seeds separately
-with replacement (4,000 draws, seed 635). Both methods use the same resamples.
+with replacement (4,000 draws, seed 635). All methods use the same resamples.
 For fill ratio, all tables use only markets with a defined value for every policy.
+The episode PnL mean/std ratio is calculated across markets for each policy.
+Strategy means give equal weight to policies with a defined ratio.
 Blank uncertainty estimates indicate fewer than two samples along a required axis.
 """
 from __future__ import annotations
@@ -75,7 +78,21 @@ def crossed_interval(delta: np.ndarray) -> tuple[float, float]:
     return tuple(np.quantile(boot_means, [0.025, 0.975]))
 
 
-def compare_runs(run_dirs: list[Path], out: Path) -> None:
+def summarize_contrast(delta: np.ndarray) -> dict:
+    """Summarize paired differences, with training runs as rows and markets as columns."""
+    n_policies, n_valid = delta.shape
+    train_means = delta.mean(axis=1) if n_valid else np.full(n_policies, np.nan)
+    low, high = crossed_interval(delta)
+    return {
+        "n_training_seeds": n_policies, "n_eval_seeds": n_valid, "mean_delta": train_means.mean(),
+        "training_sd": train_means.std(ddof=1) if n_policies > 1 else np.nan,
+        "market_se": delta.mean(axis=0).std(ddof=1) / np.sqrt(n_valid) if n_valid > 1 else np.nan,
+        "min_training_delta": train_means.min(), "max_training_delta": train_means.max(),
+        "ci95_low": low, "ci95_high": high,
+    }
+
+
+def compare_runs(run_dirs: list[Path], out: Path, paired_reference: str | None = None) -> None:
     if not run_dirs:
         raise ValueError("provide at least one run directory")
     runs = {}
@@ -98,6 +115,8 @@ def compare_runs(run_dirs: list[Path], out: Path) -> None:
         training_rngs.update(training)
         runs[training] = frame
 
+    if paired_reference is not None and paired_reference not in reference["methods"]:
+        raise ValueError(f"paired reference must be a trained method from these runs: {reference['methods']}")
     training_seeds = sorted(runs)
     # Each array is policy x evaluation seed x metric. A deterministic baseline has one policy.
     values = {BASELINE: baseline.to_numpy()[None, :, :]}
@@ -112,7 +131,7 @@ def compare_runs(run_dirs: list[Path], out: Path) -> None:
     if not fill_valid.all():
         warnings.warn(f"fill_ratio uses {fill_valid.sum()}/{n_market} evaluation seeds defined for every policy")
 
-    per_training, strategies, contrasts = [], [], []
+    per_training, strategies, contrasts, learned_contrasts = [], [], [], []
     for strategy, array in values.items():
         n_policies = len(array)
         counts = {"n_eval_seeds": n_market, "n_fill_ratio_seeds": int(fill_valid.sum())}
@@ -130,17 +149,23 @@ def compare_runs(run_dirs: list[Path], out: Path) -> None:
                 row[metric] = mean
             if strategy == BASELINE:
                 continue
-            delta = samples - values[BASELINE][:, keep, i]
-            train_means = delta.mean(axis=1) if n_valid else np.full(n_policies, np.nan)
-            low, high = crossed_interval(delta)
-            contrasts.append({
-                "zeta": zeta, "strategy": strategy, "metric": metric, "n_training_seeds": n_policies,
-                "n_eval_seeds": n_valid, "mean_delta": train_means.mean(),
-                "training_sd": train_means.std(ddof=1) if n_policies > 1 else np.nan,
-                "market_se": delta.mean(axis=0).std(ddof=1) / np.sqrt(n_valid) if n_valid > 1 else np.nan,
-                "min_training_delta": train_means.min(), "max_training_delta": train_means.max(),
-                "ci95_low": low, "ci95_high": high,
-            })
+            labels = {"zeta": zeta, "strategy": strategy, "metric": metric}
+            contrasts.append({**labels, **summarize_contrast(samples - values[BASELINE][:, keep, i])})
+            if paired_reference is not None and strategy != paired_reference:
+                difference = samples - values[paired_reference][:, keep, i]
+                learned_contrasts.append({**labels, "reference_strategy": paired_reference,
+                                          **summarize_contrast(difference)})
+        pnl = array[:, :, METRICS.index("pnl")]
+        ratios = np.full(n_policies, np.nan)
+        if n_market > 1:
+            std = pnl.std(axis=1, ddof=1)
+            varying_pnl = (std > 0) & (pnl.max(axis=1) > pnl.min(axis=1))
+            np.divide(pnl.mean(axis=1), std, out=ratios, where=varying_pnl)
+        for row, ratio in zip(rows, ratios):
+            row["pnl_sharpe"] = ratio
+        valid_ratios = ratios[np.isfinite(ratios)]
+        summary["pnl_sharpe"] = valid_ratios.mean() if valid_ratios.size else np.nan
+        summary["n_pnl_sharpe_policies"] = valid_ratios.size
         per_training.extend(rows)
         strategies.append(summary)
 
@@ -148,16 +173,21 @@ def compare_runs(run_dirs: list[Path], out: Path) -> None:
     per_seed = pd.DataFrame(per_training).astype({"training_market_seed": "Int64", "training_agent_seed": "Int64"})
     per_seed.to_csv(out / "per_training_seed.csv", index=False)
     pd.DataFrame(strategies).to_csv(out / "strategy_means.csv", index=False)
-    pd.DataFrame(contrasts).to_csv(out / "contrasts.csv", index=False)
+    baseline_contrasts = pd.DataFrame(contrasts)
+    baseline_contrasts.to_csv(out / "contrasts.csv", index=False)
+    if paired_reference is not None:
+        columns = [*baseline_contrasts.columns, "reference_strategy"]
+        pd.DataFrame(learned_contrasts, columns=columns).to_csv(out / "learned_contrasts.csv", index=False)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--out", type=Path, required=True, help="directory for the three comparison tables")
+    parser.add_argument("--out", type=Path, required=True, help="directory for the comparison tables")
+    parser.add_argument("--paired-reference", help="also compare other trained methods against this method")
     parser.add_argument("run_dirs", nargs="+", type=Path, help="completed single-setting run directories")
     args = parser.parse_args()
     try:
-        compare_runs(args.run_dirs, args.out)
+        compare_runs(args.run_dirs, args.out, args.paired_reference)
     except (KeyError, TypeError, ValueError, OSError) as exc:
         parser.exit(2, f"Cannot compare runs: {exc}\n")
     print(f"Saved comparison tables to {args.out.resolve()}")
