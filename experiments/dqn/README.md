@@ -18,6 +18,8 @@ At the common inventory penalty, the mean penalized returns were −0.207 for fi
 
 [Strategy means](strategy_means.csv) · [Per-training-seed metrics](per_training_seed.csv) · [Paired differences from fixed-spread](contrasts.csv) · [Paired differences from tabular Q-learning](learned_contrasts.csv)
 
+The [quoting-policy analysis](policy/README.md) shows how the 16 saved models set bid and ask distances across inventories and time, with individual vote counts at the midpoint.
+
 ## Protocol
 
 The primary comparison is DQN against fixed-spread in the default synthetic market. Tabular Q-learning provides a same-budget reference. All policies use the same nine quote pairs, step timing, inventory cap, liquidation fee and inventory penalty (`zeta=0.1`). The tabular agent uses 10 elapsed-time bins. DQN receives normalized inventory and the exact fraction of time remaining. The comparison therefore includes both the function approximator and its treatment of time.
