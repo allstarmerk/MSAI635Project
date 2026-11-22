@@ -1,5 +1,7 @@
 # Project Status — Stage 1 (Environment)
 
+This file records the original Stage 1 handoff. See [README.md](README.md) for the current experiment and test commands.
+
 ## Context
 
 Kickoff nudge from Yating Zhang (GitHub: `yating-zhang-01`) on 2026-10-25: "Let's get this project moving. The goal is to create an environment," quoting Section 4 of the interim draft (`Draft (1) (1).pdf`), which claims the simulator was already verified for cash/inventory accounting, Poisson arrival rates, fill-probability decay, and Brownian price increments.

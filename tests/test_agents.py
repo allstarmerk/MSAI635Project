@@ -1,10 +1,11 @@
 """Tests for the tabular agents and evaluation metrics."""
 import numpy as np
+import pandas as pd
 import pytest
 
 from market_making.agents import TabularAgent
 from market_making.baselines import FixedSpreadBaseline
-from market_making.evaluation import run_episode
+from market_making.evaluation import evaluate_policy, run_episode, summarize
 from market_making.simulator import MarketSimulator, SimulatorParams
 
 
@@ -31,6 +32,38 @@ def test_terminal_update_does_not_bootstrap():
     agent.visits[:] = 0
     agent.update((20, 9), 3, -0.5, None, None, done=True)
     assert agent.Q[20, 9, 3] == pytest.approx(-0.5)
+
+
+def test_tied_policy_replays_from_original_checkpoint(tmp_path):
+    params = SimulatorParams(q_max=4, T=12)
+    agent = TabularAgent("sarsa", params.q_max, params.T, n_time_bins=3, seed=7)
+    agent.Q[..., [1, 6]] = 2.0
+    agent.visits[..., 1] = 3
+    checkpoint = tmp_path / "policy.npz"
+    # These are the six fields present in the original checkpoint format.
+    np.savez(checkpoint, Q=agent.Q, visits=agent.visits, method=agent.method,
+             q_max=agent.q_max, T=agent.T, n_time_bins=agent.n_time_bins)
+    loaded = TabularAgent.load(checkpoint)
+    np.testing.assert_array_equal(loaded.visits, agent.visits)
+    assert loaded.act(0, params.q_max, 0, params.T) == (1, 2)
+
+    seeds = [11, 5, 19]
+    original = evaluate_policy(agent, params, iter(seeds))
+    replay = evaluate_policy(loaded, params, seeds)
+    pd.testing.assert_frame_equal(original, replay)
+    assert replay.index.name == "eval_seed"
+    assert replay.index.tolist() == seeds
+    assert set(replay.columns) == {
+        "pnl", "rms_inventory", "fill_ratio", "terminal_inv", "liquidation_cost", "penalized_return",
+    }
+
+
+def test_summary_uses_valid_sample_count_and_handles_constant_pnl():
+    episodes = pd.DataFrame({"pnl": [1.0, 1.0, 1.0], "fill_ratio": [0.25, np.nan, 0.75]})
+    row = summarize({"fixed": episodes}).loc["fixed"]
+    assert row.fill_ratio == pytest.approx(0.5)
+    assert row.fill_ratio_se == pytest.approx(0.25)
+    assert np.isnan(row.pnl_sharpe)
 
 
 def test_run_episode_pnl_matches_liquidated_wealth():

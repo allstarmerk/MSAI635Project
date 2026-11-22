@@ -4,19 +4,33 @@
 
 **Reinforcement Learning for Inventory Aware Market Making in a Synthetic Market**
 
-This project trains an RL agent to set bid/ask quotes in a synthetic market, aiming for a better profitability-vs-inventory-risk tradeoff than a fixed-spread baseline market maker. The environment is a simulated limit order book with Brownian mid-price dynamics, Poisson order arrivals, and distance-dependent fill probabilities; the agent (tabular Q-learning / DQN, with PPO as a possible extension) observes inventory and time-remaining and chooses discrete bid/ask tick distances to maximize PnL net of an inventory-risk penalty.
+This project studies whether learned bid/ask quotes improve the tradeoff between profitability and inventory exposure in a synthetic market. The simulator generates a Brownian mid-price, Poisson market orders and distance-dependent fills. Tabular Q-learning and SARSA choose among nine bid/ask distance pairs using integer inventory and bins of elapsed time. The fixed-spread baseline follows the mid-price at a distance of two ticks on each side.
 
 Team: Johnathan Sheikh, Chenhongshu Yu, Yating Zhang (Group 14).
 
-## Status
-
-The synthetic market simulator (`market_making/`) is implemented and verified: cash/inventory accounting, Poisson arrival rates, distance-dependent fill probability, and Brownian price increments all check out against the report's Section 4 claims (`tests/test_simulator.py`, all passing). A Gymnasium environment wrapper and the fixed-spread baseline are in place; training the RL agent and comparing against the baseline is next.
-
 ## Setup
 
+Tested with Python 3.11. Create a virtual environment and activate it (`.venv\Scripts\activate` on Windows).
+
+```sh
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q tests
 ```
-python -m venv .venv
-.venv\Scripts\activate   # or: source .venv/bin/activate
-pip install -r requirements.txt
-pytest tests/
+
+## Run a small experiment
+
+```sh
+python run_experiment.py --episodes 20 --eval-episodes 5 --seed 17 --out results/smoke
 ```
+
+This smoke run trains both agents for 20 episodes each, saves and reloads their checkpoints, and evaluates the reloaded policies and baseline on the same five held-out seed values. Each episode has 200 steps. All market data is generated locally. Repeat the command with the same code and dependency versions to reproduce the model tables and metrics. Each invocation prints a new run directory under `results/smoke/`.
+
+- `manifest.json` records the source revision and file hashes, dependency versions, simulator and agent settings, budgets and seeds.
+- Each `zeta-*/` directory contains both NPZ checkpoints and policy heatmaps. The heatmaps show bid distance, ask distance and their difference by inventory and elapsed time. Blank cells indicate unvisited states. During training, ties are broken randomly. During evaluation and plotting, ties use the first maximizing action in the shared action order.
+- `training_returns.csv` contains the penalized return for each training episode. `episodes.csv` records six metrics for each strategy and evaluation seed. `summary.csv` contains means and standard errors across evaluation episodes for each policy. The PnL mean/std ratio is computed across episodes. A zero-order episode has undefined fill ratio and is excluded from that metric's summary.
+
+PnL is terminal mark-to-market wealth less the final liquidation charge and initial wealth. RMS inventory uses the inventory after each step. The penalized return equals PnL minus the sum of the quadratic inventory penalties. Comparing these quantities across only five episodes checks the pipeline. A performance study also needs independent training runs and a larger held-out evaluation.
+
+Use `python run_experiment.py --help` for options. Supply multiple inventory penalties with `--zeta 0.0 0.1` to generate one subdirectory per setting.

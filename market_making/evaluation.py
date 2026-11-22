@@ -31,7 +31,8 @@ def run_episode(policy, params: SimulatorParams, seed: int) -> dict:
 
 
 def evaluate_policy(policy, params: SimulatorParams, seeds) -> pd.DataFrame:
-    return pd.DataFrame([run_episode(policy, params, s) for s in seeds])
+    seeds = pd.Index(seeds, name="eval_seed")
+    return pd.DataFrame([run_episode(policy, params, s) for s in seeds], index=seeds)
 
 
 def summarize(results: dict[str, pd.DataFrame]) -> pd.DataFrame:
@@ -41,8 +42,9 @@ def summarize(results: dict[str, pd.DataFrame]) -> pd.DataFrame:
         row = {}
         for col in df.columns:
             row[col] = df[col].mean()
-            row[f"{col}_se"] = df[col].std(ddof=1) / np.sqrt(len(df))
+            row[f"{col}_se"] = df[col].sem()
         # Sharpe-like ratio across episodes: mean PnL / std PnL.
-        row["pnl_sharpe"] = df["pnl"].mean() / df["pnl"].std(ddof=1)
+        pnl_std = df["pnl"].std(ddof=1)
+        row["pnl_sharpe"] = row["pnl"] / pnl_std if pnl_std > 0 else np.nan
         rows[name] = row
     return pd.DataFrame(rows).T
