@@ -34,6 +34,8 @@ Across the 6,872 nonzero-inventory states with coverage from **all 16 models**, 
 
 The DQN models applied the inventory-reducing direction more consistently across this grid. These percentages describe the quotes a policy would post at the specified states. The frequency of visiting those states in trading and the subsequent fills are separate questions. [Direction counts](direction_summary.csv)
 
+The [held-out market replay](fills/README.md) measures realized purchases and sales at the inventories each policy visited, including states near the two inventory limits.
+
 ## Reproduce
 
 From the repository root with the project environment active, run the following command. It reads the 16 inference checkpoints under `final/` in the [DQN study archive](../runs.zip), with training seeds 101, 201, 301, 401, 501, 601, 701 and 801.
