@@ -1,5 +1,26 @@
 # Inventory and profitability in the default synthetic market
 
+## Results
+
+Across all eight training seeds, both learned strategies held less inventory and earned less liquidated PnL than fixed-spread on the held-out markets. Q-learning reduced mean episode RMS inventory by 35.9% at a 6.8% PnL cost. SARSA reduced it by 71.7% at a 5.2% PnL cost. Under the prespecified inventory penalty of 0.1, SARSA had the highest mean penalized return. PnL uses cash units per 200-step episode.
+
+| Strategy | Liquidated PnL | RMS inventory (units) | Fill ratio | Mean final absolute inventory (units) | Penalized return |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fixed-spread | 2.837 | 7.163 | 36.37% | 8.622 | −0.265 |
+| Q-learning | 2.645 | 4.591 | 38.90% | 4.447 | 1.478 |
+| SARSA | 2.690 | 2.029 | 35.71% | 1.653 | 2.450 |
+
+| Difference from fixed-spread | Mean PnL difference (approx. 95% interval) | Mean RMS inventory difference (approx. 95% interval) |
+| --- | ---: | ---: |
+| Q-learning | −0.192 [−0.256, −0.130] | −2.571 [−2.928, −2.193] |
+| SARSA | −0.147 [−0.215, −0.080] | −5.133 [−5.334, −4.933] |
+
+For SARSA, mean RMS inventory was 5.07 to 5.22 units lower than fixed-spread across the eight training runs. Q-learning showed more variation, with reductions from 1.88 to 3.25 units. The fixed-spread policy earned the highest average cash PnL. Choosing among the policies depends on the value placed on the measured reduction in inventory exposure. These estimates cover one symmetric synthetic market and one training budget.
+
+![Held-out PnL and RMS inventory across eight training seeds](comparison.png)
+
+Full precision and uncertainty estimates are available in the [strategy means](strategy_means.csv), [individual training runs](per_training_seed.csv) and [paired differences](contrasts.csv).
+
 ## Study design
 
 The question is whether the inventory reduction seen in the smoke run persists across training runs, and how much liquidated PnL that reduction costs. The market, learning hyperparameters, methods and budgets below were selected before examining evaluation outcomes.
@@ -19,3 +40,32 @@ The primary outcomes are liquidated episode PnL in price units and post-trade RM
 For each metric, subtract the fixed-spread result at the same evaluation seed. Report the mean difference, the standard deviation of the eight training-run mean differences, and the standard error across the 1,000 market seeds after averaging over trained policies. Approximate 95% percentile intervals resample both training runs and evaluation seeds independently, keeping each sampled market seed together across strategies (4,000 replicates, RNG seed 635). These are pointwise intervals. The shared evaluation seeds define the pairing. The simulator uses a single random generator, so exact common exogenous paths across arbitrary configurations are not assumed.
 
 Profitability is reported as a measured PnL difference and percentage of baseline PnL. No economic equivalence margin or tolerance for forgone PnL has been specified. The held-out panel is reserved for this fixed comparison.
+
+## Replay verification
+
+The experiment used commit `308ded7`. Replaying the 16 saved models and the fixed-spread policy on every evaluation seed reproduced all six stored episode metrics. For every trained policy and evaluation seed, the sequence of mid-prices and incoming buy/sell counts matched the fixed-spread trajectory at all 200 steps. Each checkpoint recorded 1,000,000 training updates. Across the 17,000 unique evaluation episodes, the largest absolute discrepancy between penalized return and liquidated PnL less the accumulated inventory penalties was below 3 × 10⁻¹⁴.
+
+## Reproduce the comparison
+
+From the repository root with the virtual environment active, regenerate the tables and figure from the saved policies' episode data. The [run archive](runs.zip) contains all 16 trained checkpoints, training returns, policy heatmaps, evaluation episodes and manifests from the original runs.
+
+```sh
+mkdir -p results
+study_dir=$(mktemp -d results/default-market-XXXXXXXX)
+python -m zipfile -e experiments/default_market/runs.zip "$study_dir"
+python compare_runs.py --out "$study_dir/summary" "$study_dir"/run-*
+python plot_comparison.py "$study_dir/summary" --out "$study_dir/summary/comparison.png"
+```
+
+To repeat training and evaluation from scratch, create a fresh directory and run the following commands. Each manifest records the exact package versions and source-file hashes used for that run.
+
+```sh
+mkdir -p results
+study_dir=$(mktemp -d results/default-market-XXXXXXXX)
+for seed in 101 201 301 401 501 601 701 801; do
+    python run_experiment.py --seed "$seed" --eval-seed-start 2000000 \
+        --episodes 5000 --eval-episodes 1000 --time-bins 10 --zeta 0.1 --out "$study_dir"
+done
+python compare_runs.py --out "$study_dir/summary" "$study_dir"/run-*
+python plot_comparison.py "$study_dir/summary" --out "$study_dir/summary/comparison.png"
+```

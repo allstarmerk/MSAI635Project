@@ -34,3 +34,7 @@ This smoke run trains both agents for 20 episodes each, saves and reloads their 
 PnL is terminal mark-to-market wealth less the final liquidation charge and initial wealth. RMS inventory uses the inventory after each step. The penalized return equals PnL minus the sum of the quadratic inventory penalties. Comparing these quantities across only five episodes checks the pipeline. A performance study also needs independent training runs and a larger held-out evaluation.
 
 Use `python run_experiment.py --help` for options. Supply multiple inventory penalties with `--zeta 0.0 0.1` to generate one subdirectory per setting.
+
+## Multi-seed comparison
+
+The [default-market study](experiments/default_market/README.md) compares eight independent training runs per method on 1,000 shared held-out market seeds. The study includes the results, trained policies, episode data and commands for reproducing the comparison.
