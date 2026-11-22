@@ -7,6 +7,7 @@ import sys
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from market_making.agents import TabularAgent
 from market_making.baselines import FixedSpreadBaseline
@@ -60,7 +61,7 @@ def test_experiment_reproduces_saved_results(tmp_path):
     assert episodes.index.is_unique and summary.index.is_unique
     assert set(episodes.index.get_level_values("strategy")) == set(summary.index) == set(policies)
     seeds = episodes.loc["fixed_spread"].index
-    assert len(seeds) == 2
+    assert seeds.tolist() == [1_000_017, 1_000_018]
     for strategy, policy in policies.items():
         metrics = episodes.loc[strategy].sort_index()
         replay = evaluate_policy(policy, params, sorted(seeds))
@@ -71,3 +72,29 @@ def test_experiment_reproduces_saved_results(tmp_path):
 
     risk_penalty = params.T * params.zeta * (episodes["rms_inventory"] / params.q_max) ** 2
     np.testing.assert_allclose(episodes["penalized_return"], episodes["pnl"] - risk_penalty)
+
+
+def test_shared_eval_seeds_across_training_runs(tmp_path, monkeypatch):
+    monkeypatch.setenv("MPLCONFIGDIR", str(tmp_path / "mplconfig"))
+    import run_experiment
+
+    received = []
+    def capture_setting(directory, params, args, eval_seeds):
+        received.append((args.seed, list(eval_seeds)))
+        return {}
+
+    monkeypatch.setattr(run_experiment, "run_setting", capture_setting)
+    for seed in (7, 19):
+        monkeypatch.setattr(sys, "argv", ["run_experiment.py", "--seed", str(seed),
+                            "--eval-seed-start", "0", "--eval-episodes", "2", "--out", str(tmp_path)])
+        run_experiment.main()
+    assert received == [(7, [0, 1]), (19, [0, 1])]
+
+    for start in (-1, 6, 8):  # negative, overlaps market seed 7, overlaps agent seed 8
+        out = tmp_path / "invalid"
+        monkeypatch.setattr(sys, "argv", ["run_experiment.py", "--seed", "7",
+                            "--eval-seed-start", str(start), "--eval-episodes", "2", "--out", str(out)])
+        with pytest.raises(SystemExit) as exc:
+            run_experiment.main()
+        assert exc.value.code == 2
+        assert not out.exists()

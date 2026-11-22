@@ -23,7 +23,7 @@ from market_making.env import ACTIONS
 from market_making.evaluation import evaluate_policy, summarize
 from market_making.simulator import MarketSimulator, SimulatorParams
 
-EVAL_SEED_OFFSET = 1_000_000  # held-out seeds never used in training
+EVAL_SEED_OFFSET = 1_000_000
 
 
 def plot_policy(agent: TabularAgent, path: Path, title: str) -> None:
@@ -98,6 +98,8 @@ def main() -> None:
     ap.add_argument("--zeta", type=float, nargs="+", default=[0.1], help="inventory-penalty coefficient(s)")
     ap.add_argument("--time-bins", type=int, default=10)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--eval-seed-start", type=int,
+                    help="first held-out market seed (default: --seed + 1000000)")
     ap.add_argument("--out", type=Path, default=Path("results"), help="parent directory for completed runs")
     args = ap.parse_args()
     if min(args.episodes, args.eval_episodes, args.time_bins) < 1 or args.seed < 0:
@@ -105,8 +107,12 @@ def main() -> None:
     if any(not np.isfinite(z) or z < 0 for z in args.zeta) or len(set(args.zeta)) != len(args.zeta):
         ap.error("zeta values must be finite, nonnegative and distinct")
 
-    eval_start = args.seed + EVAL_SEED_OFFSET
+    eval_start = args.eval_seed_start if args.eval_seed_start is not None else args.seed + EVAL_SEED_OFFSET
+    if eval_start < 0:
+        ap.error("the first held-out market seed must be nonnegative")
     eval_seeds = range(eval_start, eval_start + args.eval_episodes)
+    if args.seed in eval_seeds or args.seed + 1 in eval_seeds:
+        ap.error("held-out seeds must exclude the training market and agent seeds")
     args.out.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.out, prefix=".run-") as temporary:
         staging = Path(temporary)
