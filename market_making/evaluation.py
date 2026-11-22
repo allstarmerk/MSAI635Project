@@ -44,7 +44,8 @@ def summarize(results: dict[str, pd.DataFrame]) -> pd.DataFrame:
             row[col] = df[col].mean()
             row[f"{col}_se"] = df[col].sem()
         # Sharpe-like ratio across episodes: mean PnL / std PnL.
-        pnl_std = df["pnl"].std(ddof=1)
-        row["pnl_sharpe"] = row["pnl"] / pnl_std if pnl_std > 0 else np.nan
+        pnl = df["pnl"]
+        pnl_std = pnl.std(ddof=1)
+        row["pnl_sharpe"] = row["pnl"] / pnl_std if pnl_std > 0 and pnl.max() > pnl.min() else np.nan
         rows[name] = row
     return pd.DataFrame(rows).T

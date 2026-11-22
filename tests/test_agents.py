@@ -59,7 +59,7 @@ def test_tied_policy_replays_from_original_checkpoint(tmp_path):
 
 
 def test_summary_uses_valid_sample_count_and_handles_constant_pnl():
-    episodes = pd.DataFrame({"pnl": [1.0, 1.0, 1.0], "fill_ratio": [0.25, np.nan, 0.75]})
+    episodes = pd.DataFrame({"pnl": [0.1, 0.1, 0.1], "fill_ratio": [0.25, np.nan, 0.75]})
     row = summarize({"fixed": episodes}).loc["fixed"]
     assert row.fill_ratio == pytest.approx(0.5)
     assert row.fill_ratio_se == pytest.approx(0.25)

@@ -11,6 +11,7 @@ import pytest
 
 from market_making.agents import TabularAgent
 from market_making.baselines import FixedSpreadBaseline
+from market_making.dqn import DQNAgent
 from market_making.evaluation import evaluate_policy
 from market_making.simulator import SimulatorParams
 
@@ -19,7 +20,7 @@ def test_experiment_reproduces_saved_results(tmp_path):
     runner = Path(__file__).resolve().parents[1] / "run_experiment.py"
     out = tmp_path / "runs"
     command = [sys.executable, str(runner), "--out", str(out), "--seed", "17",
-               "--episodes", "2", "--eval-episodes", "2"]
+               "--episodes", "2", "--eval-episodes", "2", "--methods", "q_learning", "sarsa", "dqn"]
     env = dict(os.environ, MPLCONFIGDIR=str(tmp_path / "mplconfig"))
     runs = []
     for _ in range(2):
@@ -37,7 +38,7 @@ def test_experiment_reproduces_saved_results(tmp_path):
         pd.testing.assert_frame_equal(tables[name], pd.read_csv(second / f"{name}.csv"),
                                       check_exact=True)
 
-    methods = ("q_learning", "sarsa")
+    methods = ("q_learning", "sarsa", "dqn")
     params = SimulatorParams()
     training = tables["training_returns"].set_index(["method", "episode"])
     assert training.index.is_unique
@@ -48,12 +49,18 @@ def test_experiment_reproduces_saved_results(tmp_path):
     for method in methods:
         for setting in (first, second):
             assert (setting / f"{method}.png").stat().st_size > 0
-        agent = TabularAgent.load(first / f"{method}.npz")
-        repeat = TabularAgent.load(second / f"{method}.npz")
+        loader = DQNAgent if method == "dqn" else TabularAgent
+        agent = loader.load(first / f"{method}.npz")
+        repeat = loader.load(second / f"{method}.npz")
         assert agent.method == method
-        assert agent.visits.sum() == 2 * params.T
-        np.testing.assert_array_equal(agent.Q, repeat.Q)
-        np.testing.assert_array_equal(agent.visits, repeat.visits)
+        if method == "dqn":
+            assert agent.state_visits.sum() == 2 * params.T
+            states = np.array([[-1.0, 1.0], [0.0, 0.5], [1.0, 0.0]])
+            np.testing.assert_array_equal(agent.q_values(states), repeat.q_values(states))
+        else:
+            assert agent.visits.sum() == 2 * params.T
+            np.testing.assert_array_equal(agent.Q, repeat.Q)
+            np.testing.assert_array_equal(agent.visits, repeat.visits)
         policies[method] = agent
 
     episodes = tables["episodes"].set_index(["strategy", "eval_seed"])
@@ -80,6 +87,7 @@ def test_shared_eval_seeds_across_training_runs(tmp_path, monkeypatch):
 
     received = []
     def capture_setting(directory, params, args, eval_seeds):
+        assert tuple(args.methods) == ("q_learning", "sarsa")
         received.append((args.seed, list(eval_seeds)))
         return {}
 

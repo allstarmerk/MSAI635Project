@@ -1,4 +1,4 @@
-"""Train tabular market makers and evaluate their saved policies against fixed quotes."""
+"""Train market-making agents and evaluate their saved policies against fixed quotes."""
 from __future__ import annotations
 
 import argparse
@@ -19,6 +19,7 @@ import pandas as pd
 
 from market_making.agents import METHODS, TabularAgent
 from market_making.baselines import FixedSpreadBaseline
+from market_making.dqn import DQNAgent
 from market_making.env import ACTIONS
 from market_making.evaluation import evaluate_policy, summarize
 from market_making.simulator import MarketSimulator, SimulatorParams
@@ -26,9 +27,15 @@ from market_making.simulator import MarketSimulator, SimulatorParams
 EVAL_SEED_OFFSET = 1_000_000
 
 
-def plot_policy(agent: TabularAgent, path: Path, title: str) -> None:
-    greedy = agent.Q.argmax(axis=2)
-    visited = agent.visits.sum(axis=2) > 0
+def plot_policy(agent: TabularAgent | DQNAgent, path: Path, title: str) -> None:
+    if isinstance(agent, DQNAgent):
+        q, t = np.meshgrid(np.arange(-agent.q_max, agent.q_max + 1), np.arange(agent.T), indexing="ij")
+        states = np.column_stack((q.ravel() / agent.q_max, (agent.T - t.ravel()) / agent.T))
+        greedy = agent.q_values(states).argmax(axis=-1).reshape(q.shape)
+        visited = agent.state_visits > 0
+    else:
+        greedy = agent.Q.argmax(axis=2)
+        visited = agent.visits.sum(axis=2) > 0
     d_bid = np.where(visited, np.array([a[0] for a in ACTIONS])[greedy], np.nan)
     d_ask = np.where(visited, np.array([a[1] for a in ACTIONS])[greedy], np.nan)
     panels = [("d_bid (ticks)", d_bid, "viridis"), ("d_ask (ticks)", d_ask, "viridis"),
@@ -67,21 +74,24 @@ def run_setting(directory: Path, params: SimulatorParams, args, eval_seeds: rang
     training = []
     agents = {}
     evaluations = {"fixed_spread": evaluate_policy(FixedSpreadBaseline(2), params, eval_seeds)}
-    for method in METHODS:
-        agent = TabularAgent(method, params.q_max, params.T, n_time_bins=args.time_bins,
-                             seed=args.seed + 1)
+    for method in args.methods:
+        if method == "dqn":
+            agent = DQNAgent(params.q_max, params.T, seed=args.seed + 1, learning_rate=args.dqn_learning_rate)
+            config = agent.config
+        else:
+            agent = TabularAgent(method, params.q_max, params.T, n_time_bins=args.time_bins,
+                                 seed=args.seed + 1)
+            config = {
+                "gamma": agent.gamma, "lr_min": agent.lr_min, "lr_power": agent.lr_power,
+                "eps_start": agent.eps_start, "eps_end": agent.eps_end, "eps_decay_frac": agent.eps_decay_frac,
+            }
         returns = agent.train(MarketSimulator(params, seed=args.seed), args.episodes)
         training.append(pd.DataFrame({"method": method, "episode": range(1, args.episodes + 1),
                                       "penalized_return": returns}))
         checkpoint = directory / f"{method}.npz"
         agent.save(checkpoint)
-        agents[method] = {
-            "checkpoint": checkpoint.name, "gamma": agent.gamma,
-            "lr_min": agent.lr_min, "lr_power": agent.lr_power,
-            "eps_start": agent.eps_start, "eps_end": agent.eps_end,
-            "eps_decay_frac": agent.eps_decay_frac,
-        }
-        policy = TabularAgent.load(checkpoint)
+        agents[method] = {"checkpoint": checkpoint.name, **config}
+        policy = type(agent).load(checkpoint)
         evaluations[method] = evaluate_policy(policy, params, eval_seeds)
         plot_policy(policy, directory / f"{method}.png", f"{method} (zeta={params.zeta})")
 
@@ -97,11 +107,18 @@ def main() -> None:
     ap.add_argument("--eval-episodes", type=int, default=1_000, help="held-out evaluation episodes")
     ap.add_argument("--zeta", type=float, nargs="+", default=[0.1], help="inventory-penalty coefficient(s)")
     ap.add_argument("--time-bins", type=int, default=10)
+    ap.add_argument("--methods", nargs="+", choices=(*METHODS, "dqn"), default=METHODS,
+                    help="agents to train; the fixed-spread baseline is always evaluated")
+    ap.add_argument("--dqn-learning-rate", type=float, default=0.0005)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--eval-seed-start", type=int,
                     help="first held-out market seed (default: --seed + 1000000)")
     ap.add_argument("--out", type=Path, default=Path("results"), help="parent directory for completed runs")
     args = ap.parse_args()
+    if len(set(args.methods)) != len(args.methods):
+        ap.error("each selected method must be unique")
+    if not np.isfinite(args.dqn_learning_rate) or args.dqn_learning_rate <= 0:
+        ap.error("the DQN learning rate must be finite and positive")
     if min(args.episodes, args.eval_episodes, args.time_bins) < 1 or args.seed < 0:
         ap.error("episode counts and time bins must be positive, and the seed must be nonnegative")
     if any(not np.isfinite(z) or z < 0 for z in args.zeta) or len(set(args.zeta)) != len(args.zeta):
@@ -122,7 +139,7 @@ def main() -> None:
             "source": source_info(),
             "python": platform.python_version(),
             "dependencies": {p: version(p) for p in ("numpy", "gymnasium", "pandas", "matplotlib")},
-            "methods": list(METHODS), "training_episodes_per_method": args.episodes,
+            "methods": list(args.methods), "training_episodes_per_method": args.episodes,
             "evaluation_episodes_per_strategy": args.eval_episodes, "time_bins": args.time_bins,
             "training_market_seed": args.seed, "training_agent_seed": args.seed + 1,
             "eval_seed_start": eval_seeds.start, "eval_seed_stop_exclusive": eval_seeds.stop,
