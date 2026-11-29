@@ -4,13 +4,137 @@ MSML 635 · Group 14 · Johnathan Sheikh, Chenhongshu Yu, Yating Zhang
 
 Can a market maker earn spread revenue while holding less inventory? The simulator generates a Brownian mid-price, Poisson market orders and fills whose probability declines with quote distance. Tabular Q-learning, SARSA and a NumPy DQN learn to choose among nine bid/ask distance pairs using inventory and time. The fixed-spread baseline quotes two ticks on each side of the mid-price and requires no training.
 
+## Live demo runbook
+
+This is the section I use for the live demo. I run it on a computer where the project is already set up; if it isn't, I follow [First time on a new computer](#first-time-on-a-new-computer) beforehand. I follow the **Windows** or **macOS** version depending on the laptop, and each one is complete on its own. The whole demo takes about five minutes. The full list of commands, including the long optional runs, is in [Step-by-step commands](#step-by-step-commands).
+
+### Windows (PowerShell)
+
+I open PowerShell and run each block in order.
+
+**Before presenting: get ready** (about 30 seconds)
+
+```powershell
+cd path\to\MSAI635Project
+git checkout DevBranch
+git pull
+.venv\Scripts\Activate.ps1
+python -m pytest -q tests
+```
+
+I replace the `cd` path with the project folder, or skip that line if the terminal is already open there. The last line should report `83 passed`.
+
+**Demo 1: live trading page** (opens in the browser)
+
+```powershell
+python run_demo.py
+```
+
+I press **Play** to show DQN and the fixed spread trading the same market side by side, then type another number in **Market seed** and select **Load market** to show a different market. When I'm done, I go back to the terminal and press **Ctrl+C** to stop the page before the next command.
+
+**Demo 2: train the agents live** (about 5 seconds), then open the charts
+
+```powershell
+python run_experiment.py --methods q_learning sarsa dqn --dqn-learning-rate 0.001 --episodes 20 --eval-episodes 5 --seed 17 --out results/smoke
+start results\smoke\learning_curves.png
+start results\smoke\policy_dqn_zeta0.1.png
+```
+
+The terminal prints the comparison table. I use this 20-episode run to show the pipeline working; the actual results come from Demo 3.
+
+**Demo 3: the main results from the saved models** (about 5 seconds), then open the chart
+
+```powershell
+python -m zipfile -e experiments/dqn/runs.zip results/dqn-replay
+python compare_runs.py --out results/dqn-replay/summary --paired-reference q_learning (Get-ChildItem -Directory results/dqn-replay/final/run-*).FullName
+python plot_comparison.py results/dqn-replay/summary --out results/dqn-replay/summary/comparison.png
+start results\dqn-replay\summary\comparison.png
+```
+
+**Demo 4: PPO and the full comparison table** (about 5 seconds)
+
+```powershell
+python run_ppo_study.py evaluate --out results/ppo-replay --workers 4
+```
+
+This prints DQN, the fixed spread and both PPO variants on the same 1,000 held-out markets.
+
+**Optional: five-strategy inventory study** (about 20 seconds)
+
+```powershell
+python study_threshold.py --out results/five-strategy/threshold_validation.csv
+python run_inventory_study.py --out results/five-strategy --threshold-table results/five-strategy/threshold_validation.csv --workers 4
+python summarize_inventory_study.py results/five-strategy/episodes.csv.gz --out results/five-strategy/summary
+start results\five-strategy\summary\strategy_means.csv
+```
+
+### macOS (Terminal)
+
+I open Terminal and run each block in order.
+
+**Before presenting: get ready** (about 30 seconds)
+
+```sh
+cd path/to/MSAI635Project
+git checkout DevBranch
+git pull
+source .venv/bin/activate
+python -m pytest -q tests
+```
+
+I replace the `cd` path with the project folder, or skip that line if the terminal is already open there. The last line should report `83 passed`.
+
+**Demo 1: live trading page** (opens in the browser)
+
+```sh
+python run_demo.py
+```
+
+I press **Play** to show DQN and the fixed spread trading the same market side by side, then type another number in **Market seed** and select **Load market** to show a different market. When I'm done, I go back to the terminal and press **Ctrl+C** to stop the page before the next command.
+
+**Demo 2: train the agents live** (about 5 seconds), then open the charts
+
+```sh
+python run_experiment.py --methods q_learning sarsa dqn --dqn-learning-rate 0.001 --episodes 20 --eval-episodes 5 --seed 17 --out results/smoke
+open results/smoke/learning_curves.png
+open results/smoke/policy_dqn_zeta0.1.png
+```
+
+The terminal prints the comparison table. I use this 20-episode run to show the pipeline working; the actual results come from Demo 3.
+
+**Demo 3: the main results from the saved models** (about 5 seconds), then open the chart
+
+```sh
+python -m zipfile -e experiments/dqn/runs.zip results/dqn-replay
+python compare_runs.py --out results/dqn-replay/summary --paired-reference q_learning results/dqn-replay/final/run-*
+python plot_comparison.py results/dqn-replay/summary --out results/dqn-replay/summary/comparison.png
+open results/dqn-replay/summary/comparison.png
+```
+
+**Demo 4: PPO and the full comparison table** (about 5 seconds)
+
+```sh
+python run_ppo_study.py evaluate --out results/ppo-replay --workers 4
+```
+
+This prints DQN, the fixed spread and both PPO variants on the same 1,000 held-out markets.
+
+**Optional: five-strategy inventory study** (about 20 seconds)
+
+```sh
+python study_threshold.py --out results/five-strategy/threshold_validation.csv
+python run_inventory_study.py --out results/five-strategy --threshold-table results/five-strategy/threshold_validation.csv --workers 4
+python summarize_inventory_study.py results/five-strategy/episodes.csv.gz --out results/five-strategy/summary
+open results/five-strategy/summary/strategy_means.csv
+```
+
 ## Setup
 
-Use Python 3.11 (Python 3.14 also works). The work currently lives on `DevBranch`; skip the `git checkout DevBranch` line once it is merged into `main`.
+I use Python 3.11 (Python 3.14 also works). Our combined work currently lives on `DevBranch`; once it's merged into `main`, the `git checkout DevBranch` line can be skipped.
 
-### Already have the project on this computer? Start here
+### Project already on this computer (start here)
 
-Skip the first-time setup. Open a terminal in the project folder (the one containing `README.md` and `.venv`), update the code, and activate the existing environment. The last command should report `83 passed`.
+On a computer that already has the project, I skip the first-time setup. I open a terminal in the project folder (the one containing `README.md` and `.venv`), pull the latest code and activate the existing environment. The last command should report `83 passed`.
 
 **Windows (PowerShell)**
 
@@ -30,11 +154,11 @@ source .venv/bin/activate
 python -m pytest -q tests
 ```
 
-If `requirements.txt` changed in the pull, also run `python -m pip install -r requirements.txt`. Then continue with [Step-by-step commands](#step-by-step-commands).
+If `requirements.txt` changed in the pull, I also run `python -m pip install -r requirements.txt`. Then I continue with [Step-by-step commands](#step-by-step-commands).
 
 ### First time on a new computer
 
-Download the project, create the environment and install the packages. The last command should report `83 passed`.
+On a new computer, I download the project, create the environment and install the packages. The last command should report `83 passed`.
 
 **Windows (PowerShell)**
 
@@ -48,7 +172,7 @@ python -m pip install -r requirements.txt
 python -m pytest -q tests
 ```
 
-If PowerShell reports that running scripts is disabled, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and activate again.
+If PowerShell says running scripts is disabled, I run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and activate again.
 
 **macOS / Linux (Terminal)**
 
@@ -62,15 +186,17 @@ python -m pip install -r requirements.txt
 python -m pytest -q tests
 ```
 
-Every time you open a new terminal window, `cd` into the project folder and activate the environment again (`.venv\Scripts\Activate.ps1` on Windows, `source .venv/bin/activate` on macOS) before running anything below.
+Each time I open a new terminal window, I `cd` into the project folder and activate the environment again (`.venv\Scripts\Activate.ps1` on Windows, `source .venv/bin/activate` on macOS) before running anything below.
 
 ## Step-by-step commands
 
-Run every command from the repository root with the environment active. Single-line commands are the same on Windows and macOS. Where the shells differ, both versions are shown. Outputs go to `results/`, which Git ignores.
+I run every command from the project folder with the environment active. Blocks marked **Windows and macOS** are typed the same way on both; where the shells differ, the blocks are labeled **Windows (PowerShell)** and **macOS / Linux**. Outputs go to `results/`, which Git ignores.
 
-Only the live demo opens a window by itself. The other steps print a short summary in the terminal and save charts (`.png`) and tables (`.csv`) under `results/`; each step lists what to open. To open a file or folder from the terminal, type `start` before its path on Windows or `open` on macOS (`xdg-open` on Linux). Charts open in the image viewer, tables in Excel or Numbers, and folders in File Explorer or Finder.
+Only the live trading page opens a window by itself. The other steps print a short summary in the terminal and save charts (`.png`) and tables (`.csv`) under `results/`, and I list what to open after each step. To open a file or folder from the terminal, I type `start` before its path on Windows or `open` on macOS (`xdg-open` on Linux). Charts open in the image viewer, tables in Excel or Numbers, and folders in File Explorer or Finder.
 
-**1. Live demo** (opens a browser page; press Ctrl+C in the terminal to stop)
+**1. Live trading page** (opens a browser page; press Ctrl+C in the terminal to stop; [details](#about-the-live-trading-page))
+
+Windows and macOS:
 
 ```sh
 python run_demo.py
@@ -78,17 +204,21 @@ python run_demo.py
 
 **2. Quick training run** (about 5 seconds; trains Q-learning, SARSA and DQN for 20 episodes and compares them with the fixed spread)
 
+Windows and macOS:
+
 ```sh
 python run_experiment.py --methods q_learning sarsa dqn --dqn-learning-rate 0.001 --episodes 20 --eval-episodes 5 --seed 17 --out results/smoke
 ```
 
-View the results (Windows, then macOS):
+View the results on Windows (PowerShell):
 
 ```powershell
 start results\smoke\learning_curves.png
 start results\smoke\policy_dqn_zeta0.1.png
 start results\smoke\summary.csv
 ```
+
+View the results on macOS:
 
 ```sh
 open results/smoke/learning_curves.png
@@ -116,12 +246,14 @@ python compare_runs.py --out results/dqn-replay/summary --paired-reference q_lea
 python plot_comparison.py results/dqn-replay/summary --out results/dqn-replay/summary/comparison.png
 ```
 
-View the results (Windows, then macOS):
+View the results on Windows (PowerShell):
 
 ```powershell
 start results\dqn-replay\summary\comparison.png
 start results\dqn-replay\summary\strategy_means.csv
 ```
+
+View the results on macOS:
 
 ```sh
 open results/dqn-replay/summary/comparison.png
@@ -132,18 +264,22 @@ open results/dqn-replay/summary/strategy_means.csv
 
 **4. Five-strategy inventory study** (about 20 seconds; selects the threshold rule, then replays all five strategies on 1,000 held-out markets)
 
+Windows and macOS:
+
 ```sh
 python study_threshold.py --out results/five-strategy/threshold_validation.csv
 python run_inventory_study.py --out results/five-strategy --threshold-table results/five-strategy/threshold_validation.csv --workers 4
 python summarize_inventory_study.py results/five-strategy/episodes.csv.gz --out results/five-strategy/summary
 ```
 
-View the results (Windows, then macOS):
+View the results on Windows (PowerShell):
 
 ```powershell
 start results\five-strategy\summary\strategy_means.csv
 start results\five-strategy\summary\contrasts.csv
 ```
+
+View the results on macOS:
 
 ```sh
 open results/five-strategy/summary/strategy_means.csv
@@ -154,16 +290,20 @@ This study saves tables only. `strategy_means.csv` compares the five strategies 
 
 **5. PPO: score the saved models** (prints the same table as `experiments/ppo/strategy_means.csv`)
 
+Windows and macOS:
+
 ```sh
 python run_ppo_study.py evaluate --out results/ppo-replay --workers 4
 ```
 
-View the results (Windows, then macOS):
+View the results on Windows (PowerShell):
 
 ```powershell
 start results\ppo-replay\strategy_means.csv
 start results\ppo-replay\paired_differences.csv
 ```
+
+View the results on macOS:
 
 ```sh
 open results/ppo-replay/strategy_means.csv
@@ -194,15 +334,17 @@ python compare_runs.py --out results/full/summary results/full/run-*
 python plot_comparison.py results/full/summary --out results/full/summary/comparison.png
 ```
 
-The Q-learning, DQN and fixed-spread results reproduce `experiments/dqn/strategy_means.csv` exactly.
+When I reran this, the Q-learning, DQN and fixed-spread results reproduced `experiments/dqn/strategy_means.csv` exactly.
 
-View the results (Windows, then macOS):
+View the results on Windows (PowerShell):
 
 ```powershell
 start results\full\summary\comparison.png
 start results\full\summary\strategy_means.csv
 start results\full\summary\contrasts.csv
 ```
+
+View the results on macOS:
 
 ```sh
 open results/full/summary/comparison.png
@@ -214,26 +356,30 @@ open results/full/summary/contrasts.csv
 
 **7. Full PPO retraining** (optional; both PPO variants, 8 seeds × 5,000 episodes)
 
+Windows and macOS:
+
 ```sh
 python run_ppo_study.py train --archive results/ppo-full/models.zip --workers 8
 python run_ppo_study.py evaluate --archive results/ppo-full/models.zip --out results/ppo-full/eval --workers 8
 ```
 
-Continuous PPO reproduces the published table exactly. Discrete PPO can differ slightly with other Python or NumPy versions (the published run used Python 3.11.2 and NumPy 2.4.6), with similar averages.
+When I retrained PPO, continuous PPO reproduced the published table exactly. Discrete PPO came out slightly different because I used newer Python and NumPy versions than the published run (Python 3.11.2, NumPy 2.4.6), but its averages were very close.
 
-View the results (Windows, then macOS):
+View the results on Windows (PowerShell):
 
 ```powershell
 start results\ppo-full\eval\strategy_means.csv
 start results\ppo-full\eval\paired_differences.csv
 ```
 
+View the results on macOS:
+
 ```sh
 open results/ppo-full/eval/strategy_means.csv
 open results/ppo-full/eval/paired_differences.csv
 ```
 
-## Live demo
+## About the live trading page
 
 With the project environment active, run one command from the repository root.
 
