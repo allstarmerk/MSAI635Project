@@ -74,3 +74,5 @@ The [default-market study](experiments/default_market/README.md) compares eight 
 The [DQN study](experiments/dqn/README.md) compares DQN, tabular Q-learning and fixed-spread on a fresh market panel. Both studies report liquidated PnL, RMS inventory, fill ratio and the episode-level PnL mean/std ratio.
 
 The [five-strategy inventory study](experiments/inventory_study/README.md) adds an inventory threshold selected on separate development markets. It compares the rule, fixed-spread, Q-learning, SARSA and DQN on the same 1,000 held-out markets.
+
+The PPO extension compares nine discrete quote pairs with continuous bid and ask distances of one to three ticks. Both variants share the DQN study's 1,000 held-out markets with DQN and fixed spread. [Results, small training example and archived-model replay](experiments/ppo/README.md)
