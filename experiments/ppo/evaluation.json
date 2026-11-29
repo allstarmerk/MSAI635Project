@@ -1,0 +1,23 @@
+{
+  "n_policy_market_episodes": 25000,
+  "eval_seed_start": 4000000,
+  "eval_seed_stop_exclusive": 4001000,
+  "checked_archived_reference_episodes": 9000,
+  "midprice_and_arrivals_sha256": "d95412c473b97112cb79605cdb10c93fca7f4876ba1abea46698809f453a94dd",
+  "ppo_archive_sha256": "ce97a5ea4f790308aa1745aaab208cbb26cefec18294a917d6fc780b8fb82dbe",
+  "dqn_archive_sha256": "409c01cc9ceee43fe0ea273475725eb58acd1e679f10733f420f917f66017365",
+  "source_sha256": {
+    "analyze_inventory_flow.py": "593dbdfe4716703f8ea705b66ef10655fb84ef58bf6ef0698e52f3695f1cc6b8",
+    "compare_runs.py": "3f305eca189bb85ff580e5852350775b4ee114855c9ebc9e45fb5c7ec0c1800f",
+    "market_making/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "market_making/agents.py": "0794c1ca8f8231ba54981c25b2cac8ffe600e38d5ebb39fbc3d24752985810c3",
+    "market_making/baselines.py": "dc6abb4611b5635e0f38faaa1ffe77d6ef95a1cbae552142e83726d6350e3cdd",
+    "market_making/dqn.py": "61e75b92fc869b98d5a121682b0254208a1b84a83dbb77d364b29754eb37154b",
+    "market_making/env.py": "1d131a2ce4f83464aa9a1a666c6a0504d26be470146d624eeea6a3eafba86890",
+    "market_making/evaluation.py": "e7092243d52fd95897b5f8f3b763bed64dd20c841fbbad098eb5059a8d541f49",
+    "market_making/ppo.py": "01b9a0e0de1a381b6d55c6b42c2eba3af6cee3dfbdfeef90b8522c1f498d6aa8",
+    "market_making/ppo_market.py": "d5c65e723e9645211aca99d9ffb821588d6d178f332ddf5c7865ce91ee3fa547",
+    "market_making/simulator.py": "4d7f8d5dac8c0c2563690b7359fa0a056323f35dffbba91f3563a43853f085b4",
+    "run_ppo_study.py": "199f97063e79bed1e85510b4f9462aa2aa0cbe6657bbed93cf70ec02809bfc49"
+  }
+}
