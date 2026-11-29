@@ -1,0 +1,3 @@
+# Published experiment data is checked by SHA-256 in the tests, so keep its
+# bytes identical on every OS (no CRLF conversion on Windows checkouts).
+experiments/** -text
