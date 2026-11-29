@@ -15,6 +15,22 @@ python -m pip install -r requirements.txt
 python -m pytest -q tests
 ```
 
+## Live demo
+
+With the project environment active, run one command from the repository root.
+
+```sh
+python run_demo.py
+```
+
+A local browser page opens and plays 200 trading decisions side by side. It loads the archived DQN trained with seed 101 and simulates both policies when a market is loaded. At every decision the simulator checks that their mid-prices and incoming buy/sell order counts match. Their quotes determine their own fills. All assets and model weights are included in the repository.
+
+Pause, advance one decision, or drag the timeline to inspect a fill. Both price charts use the same scale. Green upward triangles mark purchases at the bid, and orange downward triangles mark sales at the ask. Inventory is shown after fills, including the residual position at the last step. PnL uses the closing mid-price and deducts the liquidation fee once at the end.
+
+The default market (seed 4,000,000) ends at liquidated PnL **2.939113** for DQN and **0.676469** for fixed spread. Change the market seed and select **Load market** to replay another path. Use the [multi-seed study](experiments/dqn/README.md) for performance comparisons. The small charts show the outcome on the selected path.
+
+The terminal prints the local URL. Use `python run_demo.py --no-browser` to open it yourself, or `--seed 4000001` to start on a different market. Press Ctrl+C in the terminal to stop the server.
+
 ## Train, reload and evaluate four strategies
 
 ```sh
