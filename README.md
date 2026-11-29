@@ -68,6 +68,8 @@ Every time you open a new terminal window, `cd` into the project folder and acti
 
 Run every command from the repository root with the environment active. Single-line commands are the same on Windows and macOS. Where the shells differ, both versions are shown. Outputs go to `results/`, which Git ignores.
 
+Only the live demo opens a window by itself. The other steps print a short summary in the terminal and save charts (`.png`) and tables (`.csv`) under `results/`; each step lists what to open. To open a file or folder from the terminal, type `start` before its path on Windows or `open` on macOS (`xdg-open` on Linux). Charts open in the image viewer, tables in Excel or Numbers, and folders in File Explorer or Finder.
+
 **1. Live demo** (opens a browser page; press Ctrl+C in the terminal to stop)
 
 ```sh
@@ -79,6 +81,22 @@ python run_demo.py
 ```sh
 python run_experiment.py --methods q_learning sarsa dqn --dqn-learning-rate 0.001 --episodes 20 --eval-episodes 5 --seed 17 --out results/smoke
 ```
+
+View the results (Windows, then macOS):
+
+```powershell
+start results\smoke\learning_curves.png
+start results\smoke\policy_dqn_zeta0.1.png
+start results\smoke\summary.csv
+```
+
+```sh
+open results/smoke/learning_curves.png
+open results/smoke/policy_dqn_zeta0.1.png
+open results/smoke/summary.csv
+```
+
+The terminal also prints the results table. `learning_curves.png` shows training progress, each `policy_*.png` heatmap shows the quotes an agent chose by inventory and time, and `summary.csv` holds the table. These files show the most recent run; every run is also kept in its own `results/smoke/run-*` folder.
 
 **3. Rebuild the DQN study tables from the saved models** (the summary matches `experiments/dqn/strategy_means.csv`)
 
@@ -98,6 +116,20 @@ python compare_runs.py --out results/dqn-replay/summary --paired-reference q_lea
 python plot_comparison.py results/dqn-replay/summary --out results/dqn-replay/summary/comparison.png
 ```
 
+View the results (Windows, then macOS):
+
+```powershell
+start results\dqn-replay\summary\comparison.png
+start results\dqn-replay\summary\strategy_means.csv
+```
+
+```sh
+open results/dqn-replay/summary/comparison.png
+open results/dqn-replay/summary/strategy_means.csv
+```
+
+`comparison.png` charts each strategy against the fixed spread. `strategy_means.csv` has the averages, and `contrasts.csv` in the same folder has the differences with 95% intervals.
+
 **4. Five-strategy inventory study** (about 20 seconds; selects the threshold rule, then replays all five strategies on 1,000 held-out markets)
 
 ```sh
@@ -106,11 +138,39 @@ python run_inventory_study.py --out results/five-strategy --threshold-table resu
 python summarize_inventory_study.py results/five-strategy/episodes.csv.gz --out results/five-strategy/summary
 ```
 
+View the results (Windows, then macOS):
+
+```powershell
+start results\five-strategy\summary\strategy_means.csv
+start results\five-strategy\summary\contrasts.csv
+```
+
+```sh
+open results/five-strategy/summary/strategy_means.csv
+open results/five-strategy/summary/contrasts.csv
+```
+
+This study saves tables only. `strategy_means.csv` compares the five strategies and `contrasts.csv` gives the paired differences with 95% intervals. `results/five-strategy/threshold_validation.csv` shows how the threshold was chosen.
+
 **5. PPO: score the saved models** (prints the same table as `experiments/ppo/strategy_means.csv`)
 
 ```sh
 python run_ppo_study.py evaluate --out results/ppo-replay --workers 4
 ```
+
+View the results (Windows, then macOS):
+
+```powershell
+start results\ppo-replay\strategy_means.csv
+start results\ppo-replay\paired_differences.csv
+```
+
+```sh
+open results/ppo-replay/strategy_means.csv
+open results/ppo-replay/paired_differences.csv
+```
+
+The terminal also prints the strategy table. `paired_differences.csv` gives the PPO comparisons with 95% intervals.
 
 **6. Full retraining for Q-learning, SARSA and DQN** (optional; 8 training seeds × 5,000 episodes on the DQN study's 1,000 held-out markets; several minutes)
 
@@ -136,6 +196,22 @@ python plot_comparison.py results/full/summary --out results/full/summary/compar
 
 The Q-learning, DQN and fixed-spread results reproduce `experiments/dqn/strategy_means.csv` exactly.
 
+View the results (Windows, then macOS):
+
+```powershell
+start results\full\summary\comparison.png
+start results\full\summary\strategy_means.csv
+start results\full\summary\contrasts.csv
+```
+
+```sh
+open results/full/summary/comparison.png
+open results/full/summary/strategy_means.csv
+open results/full/summary/contrasts.csv
+```
+
+`per_training_seed.csv` in the same folder lists each of the eight training runs separately.
+
 **7. Full PPO retraining** (optional; both PPO variants, 8 seeds × 5,000 episodes)
 
 ```sh
@@ -144,6 +220,18 @@ python run_ppo_study.py evaluate --archive results/ppo-full/models.zip --out res
 ```
 
 Continuous PPO reproduces the published table exactly. Discrete PPO can differ slightly with other Python or NumPy versions (the published run used Python 3.11.2 and NumPy 2.4.6), with similar averages.
+
+View the results (Windows, then macOS):
+
+```powershell
+start results\ppo-full\eval\strategy_means.csv
+start results\ppo-full\eval\paired_differences.csv
+```
+
+```sh
+open results/ppo-full/eval/strategy_means.csv
+open results/ppo-full/eval/paired_differences.csv
+```
 
 ## Live demo
 
