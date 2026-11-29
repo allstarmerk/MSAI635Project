@@ -63,7 +63,7 @@ class MarketSimulator:
     def wealth(self) -> float:
         return self.X + self.q * self.S
 
-    def step(self, d_bid: int, d_ask: int):
+    def step(self, d_bid: float, d_ask: float):
         """Advance the simulator by one step given quote distances (in ticks)."""
         p = self.params
         if self.t >= p.T:
@@ -74,6 +74,8 @@ class MarketSimulator:
         X_t = self.X
         W_t = X_t + q_t * S_t
 
+        # Gym's float32 actions must not lower the precision of quotes, fills or cash.
+        d_bid, d_ask = float(d_bid), float(d_ask)
         bid_price = S_t - p.tick_size * d_bid
         ask_price = S_t + p.tick_size * d_ask
 

@@ -12,14 +12,16 @@ ACTIONS = [(d_bid, d_ask) for d_bid in QUOTE_DISTANCES for d_ask in QUOTE_DISTAN
 
 
 class MarketMakingEnv(gym.Env):
-    """Discrete 9-action (d_bid, d_ask in {1,2,3} ticks) market-making environment."""
+    """Quote nine discrete distance pairs, or continuous distances in [1, 3] ticks per side."""
 
     metadata = {"render_modes": []}
 
-    def __init__(self, params: SimulatorParams | None = None, seed: int | None = None):
+    def __init__(self, params: SimulatorParams | None = None, seed: int | None = None,
+                 *, continuous: bool = False):
         super().__init__()
         self.sim = MarketSimulator(params=params, seed=seed)
-        self.action_space = spaces.Discrete(len(ACTIONS))
+        self.action_space = (spaces.Box(1.0, 3.0, shape=(2,), dtype=np.float32) if continuous
+                             else spaces.Discrete(len(ACTIONS)))
         self.observation_space = spaces.Box(
             low=np.array([-1.0, 0.0], dtype=np.float32),
             high=np.array([1.0, 1.0], dtype=np.float32),
@@ -33,7 +35,14 @@ class MarketMakingEnv(gym.Env):
         state = self.sim.reset()
         return state.astype(np.float32), {}
 
-    def step(self, action: int):
-        d_bid, d_ask = ACTIONS[action]
+    def step(self, action):
+        if isinstance(self.action_space, spaces.Box):
+            quote = np.asarray(action)
+            if (quote.shape != (2,) or quote.dtype.kind not in "iuf"
+                    or not ((quote >= self.action_space.low) & (quote <= self.action_space.high)).all()):
+                raise ValueError("continuous action must be two finite bid/ask distances in [1, 3] ticks")
+            d_bid, d_ask = quote
+        else:
+            d_bid, d_ask = ACTIONS[action]
         state, reward, done, info = self.sim.step(d_bid, d_ask)
         return state.astype(np.float32), reward, done, False, info
