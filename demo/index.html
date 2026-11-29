@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#172d31">
+  <title>Market making replay · MSML 635</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/charts.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+<header class="masthead"><div class="mast-inner">
+  <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Market Making Lab</div>
+  <span class="course">MSML 635 <span>/</span> Group 14</span>
+</div></header>
+<main>
+  <section class="intro">
+    <div><h1>Policy replay</h1><p>A trained DQN and a fixed-spread dealer quote the same synthetic market.</p></div>
+    <form id="seed-form">
+      <label for="seed">Market seed</label>
+      <div class="seed-controls"><input id="seed" name="seed" type="number" min="0" max="4294967295" step="1" required value="4000000"><button type="submit">Load market</button></div>
+    </form>
+  </section>
+  <section class="playback" aria-label="Replay controls">
+    <div class="buttons">
+      <button class="primary" id="play" disabled><span id="play-icon" aria-hidden="true">▶</span><span id="play-text">Play</span></button>
+      <button id="step" disabled title="Advance one decision">Step +1</button><button id="restart" disabled>Restart</button>
+    </div>
+    <div class="timeline"><label for="timeline">Decision <strong id="count">0 / 200</strong></label>
+      <input type="range" id="timeline" aria-label="Decision" value="0" min="0" max="200" disabled>
+    </div>
+    <label class="speed">Speed <select id="speed"><option value="2">2 steps/s</option><option value="5" selected>5 steps/s</option><option value="10">10 steps/s</option><option value="20">20 steps/s</option></select></label>
+    <span id="status" role="status">Loading</span>
+  </section>
+  <p id="error" role="alert" hidden></p>
+  <section class="market-strip" aria-label="Shared market for this decision">
+    <h2>Shared market <span id="active-seed"></span></h2>
+    <div>Quote-time mid <strong id="quote-mid">—</strong></div><div>Closing mid <strong id="close-mid">—</strong></div>
+    <div>Incoming buys <strong id="incoming-buys">—</strong></div><div>Incoming sells <strong id="incoming-sells">—</strong></div>
+  </section>
+  <section id="policies" aria-label="Policies side by side"></section>
+  <p class="accounting">Inventory is measured after fills. PnL is marked to the closing mid-price. The final PnL deducts the liquidation fee. Final inventory shows the position being closed.</p>
+</main>
+<template id="policy-template">
+  <article class="policy">
+    <header class="policy-head"><h2 data-field="title"></h2><span data-field="detail"></span></header>
+    <div class="card-content">
+      <div class="quote-strip">
+        <div><span class="metric-label bid-text">Bid</span><strong data-field="bid">—</strong><small data-field="bidTicks">—</small></div>
+        <div><span class="metric-label ask-text">Ask</span><strong data-field="ask">—</strong><small data-field="askTicks">—</small></div>
+        <div class="fills"><span class="metric-label">Fills this step</span><span><b class="bid-text" data-field="bought">0</b> bought</span><span><b class="ask-text" data-field="sold">0</b> sold</span></div>
+      </div>
+      <div class="plot-head"><h3>Quotes &amp; fills</h3><span>Last 40 decisions</span></div>
+      <canvas class="quote-chart" data-field="quotes" role="img"></canvas>
+      <div class="legend" aria-label="Quotes and fills chart legend">
+        <span><i class="key bid-key"></i>Bid</span><span><i class="key ask-key"></i>Ask</span><span><i class="key mid-key"></i>Mid</span>
+        <span><i class="buy-mark"></i>Bought</span><span><i class="sell-mark"></i>Sold</span>
+      </div>
+      <div class="outcomes">
+        <div><h3>Inventory <small>units</small></h3><strong data-field="qValue">0</strong><canvas data-field="inventory" role="img"></canvas></div>
+        <div><h3 data-field="pnlLabel">PnL</h3><strong data-field="pValue">0.000</strong><canvas data-field="pnl" role="img"></canvas></div>
+      </div>
+      <div class="card-foot"><span>Cumulative fills <b data-field="fillsTotal">0</b></span><span>Liquidation fee <b data-field="fee">0.00</b></span></div>
+    </div>
+  </article>
+</template>
+</body></html>
