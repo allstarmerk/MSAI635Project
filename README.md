@@ -6,14 +6,144 @@ Can a market maker earn spread revenue while holding less inventory? The simulat
 
 ## Setup
 
-Run these commands from the repository root with Python 3.11. On Windows, use `.venv\Scripts\activate` to activate the environment.
+Use Python 3.11 (Python 3.14 also works). The work currently lives on `DevBranch`; skip the `git checkout DevBranch` line once it is merged into `main`.
+
+### Already have the project on this computer? Start here
+
+Skip the first-time setup. Open a terminal in the project folder (the one containing `README.md` and `.venv`), update the code, and activate the existing environment. The last command should report `83 passed`.
+
+**Windows (PowerShell)**
+
+```powershell
+git checkout DevBranch
+git pull
+.venv\Scripts\Activate.ps1
+python -m pytest -q tests
+```
+
+**macOS / Linux (Terminal)**
 
 ```sh
+git checkout DevBranch
+git pull
+source .venv/bin/activate
+python -m pytest -q tests
+```
+
+If `requirements.txt` changed in the pull, also run `python -m pip install -r requirements.txt`. Then continue with [Step-by-step commands](#step-by-step-commands).
+
+### First time on a new computer
+
+Download the project, create the environment and install the packages. The last command should report `83 passed`.
+
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/allstarmerk/MSAI635Project.git
+cd MSAI635Project
+git checkout DevBranch
+py -3.11 -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pytest -q tests
+```
+
+If PowerShell reports that running scripts is disabled, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and activate again.
+
+**macOS / Linux (Terminal)**
+
+```sh
+git clone https://github.com/allstarmerk/MSAI635Project.git
+cd MSAI635Project
+git checkout DevBranch
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m pytest -q tests
 ```
+
+Every time you open a new terminal window, `cd` into the project folder and activate the environment again (`.venv\Scripts\Activate.ps1` on Windows, `source .venv/bin/activate` on macOS) before running anything below.
+
+## Step-by-step commands
+
+Run every command from the repository root with the environment active. Single-line commands are the same on Windows and macOS. Where the shells differ, both versions are shown. Outputs go to `results/`, which Git ignores.
+
+**1. Live demo** (opens a browser page; press Ctrl+C in the terminal to stop)
+
+```sh
+python run_demo.py
+```
+
+**2. Quick training run** (about 5 seconds; trains Q-learning, SARSA and DQN for 20 episodes and compares them with the fixed spread)
+
+```sh
+python run_experiment.py --methods q_learning sarsa dqn --dqn-learning-rate 0.001 --episodes 20 --eval-episodes 5 --seed 17 --out results/smoke
+```
+
+**3. Rebuild the DQN study tables from the saved models** (the summary matches `experiments/dqn/strategy_means.csv`)
+
+Windows (PowerShell):
+
+```powershell
+python -m zipfile -e experiments/dqn/runs.zip results/dqn-replay
+python compare_runs.py --out results/dqn-replay/summary --paired-reference q_learning (Get-ChildItem -Directory results/dqn-replay/final/run-*).FullName
+python plot_comparison.py results/dqn-replay/summary --out results/dqn-replay/summary/comparison.png
+```
+
+macOS / Linux:
+
+```sh
+python -m zipfile -e experiments/dqn/runs.zip results/dqn-replay
+python compare_runs.py --out results/dqn-replay/summary --paired-reference q_learning results/dqn-replay/final/run-*
+python plot_comparison.py results/dqn-replay/summary --out results/dqn-replay/summary/comparison.png
+```
+
+**4. Five-strategy inventory study** (about 20 seconds; selects the threshold rule, then replays all five strategies on 1,000 held-out markets)
+
+```sh
+python study_threshold.py --out results/five-strategy/threshold_validation.csv
+python run_inventory_study.py --out results/five-strategy --threshold-table results/five-strategy/threshold_validation.csv --workers 4
+python summarize_inventory_study.py results/five-strategy/episodes.csv.gz --out results/five-strategy/summary
+```
+
+**5. PPO: score the saved models** (prints the same table as `experiments/ppo/strategy_means.csv`)
+
+```sh
+python run_ppo_study.py evaluate --out results/ppo-replay --workers 4
+```
+
+**6. Full retraining for Q-learning, SARSA and DQN** (optional; 8 training seeds × 5,000 episodes on the DQN study's 1,000 held-out markets; several minutes)
+
+Windows (PowerShell):
+
+```powershell
+foreach ($seed in 101,201,301,401,501,601,701,801) {
+    python run_experiment.py --methods q_learning sarsa dqn --dqn-learning-rate 0.001 --seed $seed --episodes 5000 --eval-episodes 1000 --eval-seed-start 4000000 --out results/full
+}
+python compare_runs.py --out results/full/summary (Get-ChildItem -Directory results/full/run-*).FullName
+python plot_comparison.py results/full/summary --out results/full/summary/comparison.png
+```
+
+macOS / Linux:
+
+```sh
+for seed in 101 201 301 401 501 601 701 801; do
+    python run_experiment.py --methods q_learning sarsa dqn --dqn-learning-rate 0.001 --seed "$seed" --episodes 5000 --eval-episodes 1000 --eval-seed-start 4000000 --out results/full
+done
+python compare_runs.py --out results/full/summary results/full/run-*
+python plot_comparison.py results/full/summary --out results/full/summary/comparison.png
+```
+
+The Q-learning, DQN and fixed-spread results reproduce `experiments/dqn/strategy_means.csv` exactly.
+
+**7. Full PPO retraining** (optional; both PPO variants, 8 seeds × 5,000 episodes)
+
+```sh
+python run_ppo_study.py train --archive results/ppo-full/models.zip --workers 8
+python run_ppo_study.py evaluate --archive results/ppo-full/models.zip --out results/ppo-full/eval --workers 8
+```
+
+Continuous PPO reproduces the published table exactly. Discrete PPO can differ slightly with other Python or NumPy versions (the published run used Python 3.11.2 and NumPy 2.4.6), with similar averages.
 
 ## Live demo
 
