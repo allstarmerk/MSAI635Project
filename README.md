@@ -1,16 +1,12 @@
-# MSAI635 Project IAMM in a Synthetic Market
+# Inventory-Aware Market Making in a Synthetic Market
 
-## Overview
+MSML 635 · Group 14 · Johnathan Sheikh, Chenhongshu Yu, Yating Zhang
 
-**Reinforcement Learning for Inventory Aware Market Making in a Synthetic Market**
-
-This project studies whether learned bid/ask quotes improve the tradeoff between profitability and inventory exposure in a synthetic market. The simulator generates a Brownian mid-price, Poisson market orders and distance-dependent fills. Tabular Q-learning and SARSA choose among nine bid/ask distance pairs using integer inventory and bins of elapsed time. A NumPy DQN estimates the same nine action values using normalized inventory and time remaining. The fixed-spread baseline follows the mid-price at a distance of two ticks on each side.
-
-Team: Johnathan Sheikh, Chenhongshu Yu, Yating Zhang (Group 14).
+Can a market maker earn spread revenue while holding less inventory? The simulator generates a Brownian mid-price, Poisson market orders and fills whose probability declines with quote distance. Tabular Q-learning, SARSA and a NumPy DQN learn to choose among nine bid/ask distance pairs using inventory and time. The fixed-spread baseline quotes two ticks on each side of the mid-price and requires no training.
 
 ## Setup
 
-Tested with Python 3.11. Create a virtual environment and activate it (`.venv\Scripts\activate` on Windows).
+Run these commands from the repository root with Python 3.11. On Windows, use `.venv\Scripts\activate` to activate the environment.
 
 ```sh
 python3.11 -m venv .venv
@@ -19,29 +15,59 @@ python -m pip install -r requirements.txt
 python -m pytest -q tests
 ```
 
-## Run a small experiment
+## Train, reload and evaluate all four strategies
 
 ```sh
-python run_experiment.py --episodes 20 --eval-episodes 5 --seed 17 --out results/smoke
+python run_experiment.py --methods q_learning sarsa dqn --dqn-learning-rate 0.001 --episodes 20 --eval-episodes 5 --seed 17 --out results/smoke
 ```
 
-This smoke run trains both agents for 20 episodes each, saves and reloads their checkpoints, and evaluates the reloaded policies and baseline on the same five held-out seed values. Each episode has 200 steps. All market data is generated locally. Repeat the command with the same code and dependency versions to reproduce the model tables and metrics. Each invocation prints a new run directory under `results/smoke/`.
+The runner trains each learner for 20 episodes, saves the three checkpoints, reloads them and evaluates the four strategies on the same five held-out markets. Each episode lasts 200 steps. All market data is generated locally. This small run checks the experiment pipeline. The multi-seed studies below provide the performance estimates.
 
-- `manifest.json` records the source revision and file hashes, dependency versions, simulator and agent settings, budgets and seeds.
-- Each `zeta-*/` directory contains NPZ inference checkpoints and policy heatmaps. The heatmaps show bid distance, ask distance and their difference by inventory and elapsed time. Blank cells indicate unvisited states. The tabular agents break training ties randomly. During evaluation and plotting, all policies use the first maximizing action in the shared action order.
-- `training_returns.csv` contains the penalized return for each training episode. `episodes.csv` records six metrics for each strategy and evaluation seed. `summary.csv` contains means and standard errors across evaluation episodes for each policy. The PnL mean/std ratio is computed across episodes. A zero-order episode has undefined fill ratio and is excluded from that metric's summary.
+Omitting `--methods` runs Q-learning, SARSA and the fixed-spread baseline. The learners share the training market seed (`--seed`) and use `--seed + 1` for agent randomness. By default the held-out market seeds start at 1,000,000 across training runs. Set `--eval-seed-start` to choose another panel. To compare several inventory penalties, add `--zeta 0 0.03 0.1`. See `python run_experiment.py --help` for the full options.
 
-PnL is terminal mark-to-market wealth less the final liquidation charge and initial wealth. RMS inventory uses the inventory after each step. The penalized return equals PnL minus the sum of the quadratic inventory penalties. Comparing these quantities across only five episodes checks the pipeline. A performance study also needs independent training runs and a larger held-out evaluation.
+### Where to find results
 
-Use `python run_experiment.py --help` for options. Supply multiple inventory penalties with `--zeta 0.0 0.1` to generate one subdirectory per setting.
+Each invocation prints its own completed `run-*/` directory under `--out`. Use this directory to reproduce or share a run. Repeating the command creates a new directory.
 
-To train and reload DQN and tabular Q-learning in a smoke test, run:
+| Inside a completed run | Contents |
+| --- | --- |
+| `manifest.json` | Code revision and hashes, package versions, market and agent settings, budgets and seeds |
+| `zeta-*/` | For each learner, an NPZ checkpoint and a heatmap of bid distance, ask distance and their difference by inventory and time. Blank cells indicate states unvisited during training. |
+| `zeta-*/training_returns.csv`, `episodes.csv`, `summary.csv` | Training return by episode, held-out outcomes by strategy and market seed, and strategy means and standard errors for that penalty |
+| `learning_curves.png`, `tradeoff.png` | Smoothed training returns and mean liquidated PnL versus RMS inventory across the requested penalties |
+| `summary.csv`, `episodes.csv` | Combined tables across the requested penalties, identified by `zeta` |
 
-```sh
-python run_experiment.py --methods q_learning dqn --dqn-learning-rate 0.001 --episodes 20 --eval-episodes 5 --seed 17 --out results/dqn-smoke
+For compatibility with the original runner, the latest summary tables, plots and tabular model files are also available directly under `--out`. The combined tables use the original name `fixed_spread_2` for the two-tick baseline. The per-penalty tables use `fixed_spread` for the same policy.
+
+PnL includes the terminal liquidation charge. RMS inventory measures post-trade inventory exposure in asset units. Fill ratio is the fraction of arriving orders executed, with zero-order episodes excluded from its mean. The Sharpe-like statistic divides mean liquidated PnL by its standard deviation across markets. Penalized return deducts the quadratic inventory penalties from PnL.
+
+## Replay one saved policy
+
+Run this Python example from the repository root in the same environment. It loads the DQN trained with market seed 101 from the formal study archive. Both strategies trade on the first held-out market of that study.
+
+```python
+from io import BytesIO
+from zipfile import ZipFile
+
+from market_making.baselines import FixedSpreadBaseline
+from market_making.dqn import DQNAgent
+from market_making.evaluation import run_episode
+from market_making.simulator import SimulatorParams
+
+with ZipFile("experiments/dqn/runs.zip") as archive:
+    model = archive.read("final/run-seed-101/zeta-0.1/dqn.npz")
+dqn = DQNAgent.load(BytesIO(model))
+
+for name, policy in [("DQN", dqn), ("Fixed spread", FixedSpreadBaseline(2))]:
+    metrics = run_episode(policy, SimulatorParams(), seed=4_000_000)
+    print(name, round(metrics["pnl"], 6))
 ```
+
+The recorded PnL on this market rounds to 2.939113 for DQN and 0.676469 for fixed spread. Use the study tables to compare average performance.
 
 ## Multi-seed comparison
+
+The policy analyses show how the trained models [change their quotes with inventory](experiments/dqn/policy/README.md) and how much they [actually buy or sell in each inventory range](experiments/dqn/policy/fills/README.md).
 
 The [default-market study](experiments/default_market/README.md) compares eight independent training runs per method on 1,000 shared held-out market seeds. The study includes the results, trained policies, episode data and commands for reproducing the comparison.
 
