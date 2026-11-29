@@ -1,5 +1,7 @@
 # Project Status — Stage 1 (Environment)
 
+This file records the original Stage 1 handoff. See [README.md](README.md) for the current experiment and test commands.
+
 ## Context
 
  The goal is to create an environment, the simulator was already verified for cash/inventory accounting, Poisson arrival rates, fill-probability decay, and Brownian price increments.

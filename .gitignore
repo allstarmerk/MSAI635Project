@@ -6,3 +6,6 @@ __pycache__/
 
 # pytest cache
 .pytest_cache/
+
+# Generated experiment runs
+/results/

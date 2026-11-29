@@ -57,8 +57,9 @@ class TabularAgent:
         return self.greedy_action(s)
 
     def act(self, q: int, q_max: int, t: int, T: int) -> tuple[int, int]:
-        """Greedy policy, same interface as the baselines."""
-        return ACTIONS[self.greedy_action(self.state_index(q, t))]
+        """Quote the first maximizing action for reproducible evaluation and replay."""
+        state = self.state_index(q, t)
+        return ACTIONS[self.Q[state].argmax()]
 
     def epsilon(self, episode: int, n_episodes: int) -> float:
         decay_eps = max(1, int(self.eps_decay_frac * n_episodes))
@@ -110,8 +111,8 @@ class TabularAgent:
 
     @classmethod
     def load(cls, path) -> "TabularAgent":
-        data = np.load(path)
-        agent = cls(str(data["method"]), int(data["q_max"]), int(data["T"]),
-                    n_time_bins=int(data["n_time_bins"]))
-        agent.Q, agent.visits = data["Q"], data["visits"]
+        with np.load(path) as data:
+            agent = cls(str(data["method"]), int(data["q_max"]), int(data["T"]),
+                        n_time_bins=int(data["n_time_bins"]))
+            agent.Q, agent.visits = data["Q"], data["visits"]
         return agent
