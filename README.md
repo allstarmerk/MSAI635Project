@@ -15,7 +15,7 @@ python -m pip install -r requirements.txt
 python -m pytest -q tests
 ```
 
-## Train, reload and evaluate all four strategies
+## Train, reload and evaluate four strategies
 
 ```sh
 python run_experiment.py --methods q_learning sarsa dqn --dqn-learning-rate 0.001 --episodes 20 --eval-episodes 5 --seed 17 --out results/smoke
@@ -72,3 +72,5 @@ The policy analyses show how the trained models [change their quotes with invent
 The [default-market study](experiments/default_market/README.md) compares eight independent training runs per method on 1,000 shared held-out market seeds. The study includes the results, trained policies, episode data and commands for reproducing the comparison.
 
 The [DQN study](experiments/dqn/README.md) compares DQN, tabular Q-learning and fixed-spread on a fresh market panel. Both studies report liquidated PnL, RMS inventory, fill ratio and the episode-level PnL mean/std ratio.
+
+The [five-strategy inventory study](experiments/inventory_study/README.md) adds an inventory threshold selected on separate development markets. It compares the rule, fixed-spread, Q-learning, SARSA and DQN on the same 1,000 held-out markets.
