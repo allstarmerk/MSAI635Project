@@ -8,6 +8,18 @@ Can a market maker earn spread revenue while holding less inventory? The simulat
 
 This is the section to use for the live demo. Run it on a computer where the project is already set up; if it isn't, Follow [First time on a new computer](#first-time-on-a-new-computer) beforehand. Follow the **Windows** or **macOS** version depending on the laptop, and each one is complete on its own. The whole demo takes about five minutes. The full list of commands, including the long optional runs, is in [Step-by-step commands](#step-by-step-commands).
 
+### One-command version
+
+Instead of typing each block, I can run a script that does the whole demo below in order. It runs the tests first, waits for each command to finish and checks that it wrote its charts and tables before moving on, and stops with a red `STOPPED:` message if anything fails. It pauses between demos so I can talk, and opens the charts itself. I still do the `git checkout DevBranch` and `git pull` from "get ready" first.
+
+| | Windows (PowerShell) | macOS (Terminal) |
+|---|---|---|
+| Whole demo | `.\live_demo.ps1` | `bash live_demo.sh` |
+| Start at a later demo (here Demo 3) | `.\live_demo.ps1 -From 3` | `bash live_demo.sh --from 3` |
+| Skip the test check | `.\live_demo.ps1 -SkipTests` | `bash live_demo.sh --skip-tests` |
+
+During Demo 1, I press **Enter** in the terminal (not Ctrl+C) when I'm done with the trading page; the script closes it and continues. If Windows says running scripts is disabled, I use `powershell -ExecutionPolicy Bypass -File .\live_demo.ps1` instead. The script uses the project's `.venv` directly, so activating it first is optional.
+
 ### Windows (PowerShell)
 
 open PowerShell and run each block in order.
