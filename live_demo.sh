@@ -117,6 +117,11 @@ if [ "$FROM" -le 2 ]; then
     --episodes 20 --eval-episodes 5 --seed 17 --out results/smoke
   assert_files results/smoke/learning_curves.png results/smoke/policy_dqn_zeta0.1.png
   open_files results/smoke/learning_curves.png results/smoke/policy_dqn_zeta0.1.png
+  echo
+  echo "The 20-episode curve only shows the pipeline running. Opening the real curve:"
+  echo "5,000 training episodes, averaged over the 8 training seeds of the full study."
+  assert_files experiments/learning_curves/learning_curves.png
+  open_files experiments/learning_curves/learning_curves.png
 fi
 
 # ---------------------------------------------------------------- Demo 3

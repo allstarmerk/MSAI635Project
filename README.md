@@ -10,7 +10,7 @@ This is the section to use for the live demo. Run it on a computer where the pro
 
 ### One-command version
 
-Instead of typing each block, I can run a script that does the whole demo below in order. It runs the tests first, waits for each command to finish and checks that it wrote its charts and tables before moving on, and stops with a red `STOPPED:` message if anything fails. It pauses between demos so I can talk, and opens the charts itself. I still do the `git checkout DevBranch` and `git pull` from "get ready" first.
+Instead of typing each block, run a script that does the whole demo below in order. It runs the tests first, waits for each command to finish and checks that it wrote its charts and tables before moving on, and stops with a red `STOPPED:` message if anything fails. It pauses between demos (press **Enter** to continue) and opens the charts itself. Still do the `git checkout DevBranch` and `git pull` from "get ready" first.
 
 | | Windows (PowerShell) | macOS (Terminal) |
 |---|---|---|
@@ -18,7 +18,7 @@ Instead of typing each block, I can run a script that does the whole demo below 
 | Start at a later demo (here Demo 3) | `.\live_demo.ps1 -From 3` | `bash live_demo.sh --from 3` |
 | Skip the test check | `.\live_demo.ps1 -SkipTests` | `bash live_demo.sh --skip-tests` |
 
-During Demo 1, I press **Enter** in the terminal (not Ctrl+C) when I'm done with the trading page; the script closes it and continues. If Windows says running scripts is disabled, I use `powershell -ExecutionPolicy Bypass -File .\live_demo.ps1` instead. The script uses the project's `.venv` directly, so activating it first is optional.
+During Demo 1, press **Enter** in the terminal (not Ctrl+C) when done with the trading page; the script closes it and continues. If Windows says running scripts is disabled, use `powershell -ExecutionPolicy Bypass -File .\live_demo.ps1` instead. The script uses the project's `.venv` directly, so activating it first is optional.
 
 ### Windows (PowerShell)
 
@@ -50,9 +50,10 @@ press **Play** to show DQN and the fixed spread trading the same market side by 
 python run_experiment.py --methods q_learning sarsa dqn --dqn-learning-rate 0.001 --episodes 20 --eval-episodes 5 --seed 17 --out results/smoke
 start results\smoke\learning_curves.png
 start results\smoke\policy_dqn_zeta0.1.png
+start experiments\learning_curves\learning_curves.png
 ```
 
-The terminal prints the comparison table. use this 20-episode run to show the pipeline working; the actual results come from Demo 3.
+The terminal prints the comparison table. This live run is only 20 episodes so it finishes in seconds; it shows the pipeline working, but its curve is too short to show learning. The last chart is the real training curve: all three agents over 5,000 episodes, averaged over the 8 training seeds of the full study. The actual results come from Demo 3.
 
 **Demo 3: the main results from the saved models** (about 5 seconds), then open the chart
 
@@ -110,9 +111,10 @@ press **Play** to show DQN and the fixed spread trading the same market side by 
 python run_experiment.py --methods q_learning sarsa dqn --dqn-learning-rate 0.001 --episodes 20 --eval-episodes 5 --seed 17 --out results/smoke
 open results/smoke/learning_curves.png
 open results/smoke/policy_dqn_zeta0.1.png
+open experiments/learning_curves/learning_curves.png
 ```
 
-The terminal prints the comparison table. I use this 20-episode run to show the pipeline working; the actual results come from Demo 3.
+The terminal prints the comparison table. This live run is only 20 episodes so it finishes in seconds; it shows the pipeline working, but its curve is too short to show learning. The last chart is the real training curve: all three agents over 5,000 episodes, averaged over the 8 training seeds of the full study. The actual results come from Demo 3.
 
 **Demo 3: the main results from the saved models** (about 5 seconds), then open the chart
 
@@ -238,7 +240,7 @@ open results/smoke/policy_dqn_zeta0.1.png
 open results/smoke/summary.csv
 ```
 
-The terminal also prints the results table. `learning_curves.png` shows training progress, each `policy_*.png` heatmap shows the quotes an agent chose by inventory and time, and `summary.csv` holds the table. These files show the most recent run; every run is also kept in its own `results/smoke/run-*` folder.
+The terminal also prints the results table. `learning_curves.png` shows training progress, each `policy_*.png` heatmap shows the quotes an agent chose by inventory and time, and `summary.csv` holds the table. These files show the most recent run; every run is also kept in its own `results/smoke/run-*` folder. A 20-episode curve is too short to show learning; the 5,000-episode curve from the full study, averaged over its 8 training seeds, is saved at `experiments/learning_curves/learning_curves.png`.
 
 **3. Rebuild the DQN study tables from the saved models** (the summary matches `experiments/dqn/strategy_means.csv`)
 
@@ -334,6 +336,7 @@ foreach ($seed in 101,201,301,401,501,601,701,801) {
 }
 python compare_runs.py --out results/full/summary (Get-ChildItem -Directory results/full/run-*).FullName
 python plot_comparison.py results/full/summary --out results/full/summary/comparison.png
+python plot_learning_curves.py (Get-ChildItem -Directory results/full/run-*).FullName --out results/full/summary
 ```
 
 macOS / Linux:
@@ -344,6 +347,7 @@ for seed in 101 201 301 401 501 601 701 801; do
 done
 python compare_runs.py --out results/full/summary results/full/run-*
 python plot_comparison.py results/full/summary --out results/full/summary/comparison.png
+python plot_learning_curves.py results/full/run-* --out results/full/summary
 ```
 
 When reran this, the Q-learning, DQN and fixed-spread results reproduced `experiments/dqn/strategy_means.csv` exactly.

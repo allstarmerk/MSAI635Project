@@ -104,6 +104,11 @@ if ($From -le 2) {
     $files = @("results\smoke\learning_curves.png", "results\smoke\policy_dqn_zeta0.1.png")
     Assert-Files $files
     Open-Files $files
+    Write-Host ""
+    Write-Host "The 20-episode curve only shows the pipeline running. Opening the real curve:" -ForegroundColor Yellow
+    Write-Host "5,000 training episodes, averaged over the 8 training seeds of the full study."
+    Assert-Files @("experiments\learning_curves\learning_curves.png")
+    Open-Files @("experiments\learning_curves\learning_curves.png")
 }
 
 # ---------------------------------------------------------------- Demo 3
