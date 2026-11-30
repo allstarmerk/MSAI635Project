@@ -6,11 +6,11 @@ Can a market maker earn spread revenue while holding less inventory? The simulat
 
 ## Live demo runbook
 
-This is the section I use for the live demo. I run it on a computer where the project is already set up; if it isn't, I follow [First time on a new computer](#first-time-on-a-new-computer) beforehand. I follow the **Windows** or **macOS** version depending on the laptop, and each one is complete on its own. The whole demo takes about five minutes. The full list of commands, including the long optional runs, is in [Step-by-step commands](#step-by-step-commands).
+This is the section to use for the live demo. Run it on a computer where the project is already set up; if it isn't, Follow [First time on a new computer](#first-time-on-a-new-computer) beforehand. Follow the **Windows** or **macOS** version depending on the laptop, and each one is complete on its own. The whole demo takes about five minutes. The full list of commands, including the long optional runs, is in [Step-by-step commands](#step-by-step-commands).
 
 ### Windows (PowerShell)
 
-I open PowerShell and run each block in order.
+open PowerShell and run each block in order.
 
 **Before presenting: get ready** (about 30 seconds)
 
@@ -22,7 +22,7 @@ git pull
 python -m pytest -q tests
 ```
 
-I replace the `cd` path with the project folder, or skip that line if the terminal is already open there. The last line should report `83 passed`.
+replace the `cd` path with the project folder, or skip that line if the terminal is already open there. The last line should report `83 passed`.
 
 **Demo 1: live trading page** (opens in the browser)
 
@@ -30,7 +30,7 @@ I replace the `cd` path with the project folder, or skip that line if the termin
 python run_demo.py
 ```
 
-I press **Play** to show DQN and the fixed spread trading the same market side by side, then type another number in **Market seed** and select **Load market** to show a different market. When I'm done, I go back to the terminal and press **Ctrl+C** to stop the page before the next command.
+press **Play** to show DQN and the fixed spread trading the same market side by side, then type another number in **Market seed** and select **Load market** to show a different market. When  done, go back to the terminal and press **Ctrl+C** to stop the page before the next command.
 
 **Demo 2: train the agents live** (about 5 seconds), then open the charts
 
@@ -40,7 +40,7 @@ start results\smoke\learning_curves.png
 start results\smoke\policy_dqn_zeta0.1.png
 ```
 
-The terminal prints the comparison table. I use this 20-episode run to show the pipeline working; the actual results come from Demo 3.
+The terminal prints the comparison table. use this 20-episode run to show the pipeline working; the actual results come from Demo 3.
 
 **Demo 3: the main results from the saved models** (about 5 seconds), then open the chart
 
@@ -70,7 +70,7 @@ start results\five-strategy\summary\strategy_means.csv
 
 ### macOS (Terminal)
 
-I open Terminal and run each block in order.
+open Terminal and run each block in order.
 
 **Before presenting: get ready** (about 30 seconds)
 
@@ -82,7 +82,7 @@ source .venv/bin/activate
 python -m pytest -q tests
 ```
 
-I replace the `cd` path with the project folder, or skip that line if the terminal is already open there. The last line should report `83 passed`.
+replace the `cd` path with the project folder, or skip that line if the terminal is already open there. The last line should report `83 passed`.
 
 **Demo 1: live trading page** (opens in the browser)
 
@@ -90,7 +90,7 @@ I replace the `cd` path with the project folder, or skip that line if the termin
 python run_demo.py
 ```
 
-I press **Play** to show DQN and the fixed spread trading the same market side by side, then type another number in **Market seed** and select **Load market** to show a different market. When I'm done, I go back to the terminal and press **Ctrl+C** to stop the page before the next command.
+press **Play** to show DQN and the fixed spread trading the same market side by side, then type another number in **Market seed** and select **Load market** to show a different market. When  done, go back to the terminal and press **Ctrl+C** to stop the page before the next command.
 
 **Demo 2: train the agents live** (about 5 seconds), then open the charts
 
@@ -119,7 +119,7 @@ python run_ppo_study.py evaluate --out results/ppo-replay --workers 4
 
 This prints DQN, the fixed spread and both PPO variants on the same 1,000 held-out markets.
 
-**Optional: five-strategy inventory study** (about 20 seconds)
+**Optional: five strategy inventory study** (about 20 seconds)
 
 ```sh
 python study_threshold.py --out results/five-strategy/threshold_validation.csv
@@ -130,11 +130,11 @@ open results/five-strategy/summary/strategy_means.csv
 
 ## Setup
 
-I use Python 3.11 (Python 3.14 also works). Our combined work currently lives on `DevBranch`; once it's merged into `main`, the `git checkout DevBranch` line can be skipped.
+use Python 3.11 (Python 3.14 also works). Our combined work currently lives on `DevBranch`; once it's merged into `main`, the `git checkout DevBranch` line can be skipped.
 
 ### Project already on this computer (start here)
 
-On a computer that already has the project, I skip the first-time setup. I open a terminal in the project folder (the one containing `README.md` and `.venv`), pull the latest code and activate the existing environment. The last command should report `83 passed`.
+On a computer that already has the project, skip the first time setup. open a terminal in the project folder (the one containing `README.md` and `.venv`), pull the latest code and activate the existing environment. The last command should report `83 passed`.
 
 **Windows (PowerShell)**
 
@@ -154,11 +154,11 @@ source .venv/bin/activate
 python -m pytest -q tests
 ```
 
-If `requirements.txt` changed in the pull, I also run `python -m pip install -r requirements.txt`. Then I continue with [Step-by-step commands](#step-by-step-commands).
+If `requirements.txt` changed in the pull, also run `python -m pip install -r requirements.txt`. Then continue with [Step-by-step commands](#step-by-step-commands).
 
 ### First time on a new computer
 
-On a new computer, I download the project, create the environment and install the packages. The last command should report `83 passed`.
+On a new computer, download the project, create the environment and install the packages. The last command should report `83 passed`.
 
 **Windows (PowerShell)**
 
@@ -172,7 +172,7 @@ python -m pip install -r requirements.txt
 python -m pytest -q tests
 ```
 
-If PowerShell says running scripts is disabled, I run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and activate again.
+If PowerShell says running scripts is disabled, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and activate again.
 
 **macOS / Linux (Terminal)**
 
@@ -186,13 +186,13 @@ python -m pip install -r requirements.txt
 python -m pytest -q tests
 ```
 
-Each time I open a new terminal window, I `cd` into the project folder and activate the environment again (`.venv\Scripts\Activate.ps1` on Windows, `source .venv/bin/activate` on macOS) before running anything below.
+Each time open a new terminal window,  `cd` into the project folder and activate the environment again (`.venv\Scripts\Activate.ps1` on Windows, `source .venv/bin/activate` on macOS) before running anything below.
 
 ## Step-by-step commands
 
-I run every command from the project folder with the environment active. Blocks marked **Windows and macOS** are typed the same way on both; where the shells differ, the blocks are labeled **Windows (PowerShell)** and **macOS / Linux**. Outputs go to `results/`, which Git ignores.
+run every command from the project folder with the environment active. Blocks marked **Windows and macOS** are typed the same way on both; where the shells differ, the blocks are labeled **Windows (PowerShell)** and **macOS / Linux**. Outputs go to `results/`, which Git ignores.
 
-Only the live trading page opens a window by itself. The other steps print a short summary in the terminal and save charts (`.png`) and tables (`.csv`) under `results/`, and I list what to open after each step. To open a file or folder from the terminal, I type `start` before its path on Windows or `open` on macOS (`xdg-open` on Linux). Charts open in the image viewer, tables in Excel or Numbers, and folders in File Explorer or Finder.
+Only the live trading page opens a window by itself. The other steps print a short summary in the terminal and save charts (`.png`) and tables (`.csv`) under `results/`, and I list what to open after each step. To open a file or folder from the terminal, type `start` before its path on Windows or `open` on macOS (`xdg-open` on Linux). Charts open in the image viewer, tables in Excel or Numbers, and folders in File Explorer or Finder.
 
 **1. Live trading page** (opens a browser page; press Ctrl+C in the terminal to stop; [details](#about-the-live-trading-page))
 
@@ -334,7 +334,7 @@ python compare_runs.py --out results/full/summary results/full/run-*
 python plot_comparison.py results/full/summary --out results/full/summary/comparison.png
 ```
 
-When I reran this, the Q-learning, DQN and fixed-spread results reproduced `experiments/dqn/strategy_means.csv` exactly.
+When reran this, the Q-learning, DQN and fixed-spread results reproduced `experiments/dqn/strategy_means.csv` exactly.
 
 View the results on Windows (PowerShell):
 
@@ -363,7 +363,7 @@ python run_ppo_study.py train --archive results/ppo-full/models.zip --workers 8
 python run_ppo_study.py evaluate --archive results/ppo-full/models.zip --out results/ppo-full/eval --workers 8
 ```
 
-When I retrained PPO, continuous PPO reproduced the published table exactly. Discrete PPO came out slightly different because I used newer Python and NumPy versions than the published run (Python 3.11.2, NumPy 2.4.6), but its averages were very close.
+When retrained PPO, continuous PPO reproduced the published table exactly. Discrete PPO came out slightly different because I used newer Python and NumPy versions than the published run (Python 3.11.2, NumPy 2.4.6), but its averages were very close.
 
 View the results on Windows (PowerShell):
 
@@ -401,7 +401,7 @@ The terminal prints the local URL. Use `python run_demo.py --no-browser` to open
 python run_experiment.py --methods q_learning sarsa dqn --dqn-learning-rate 0.001 --episodes 20 --eval-episodes 5 --seed 17 --out results/smoke
 ```
 
-The runner trains each learner for 20 episodes, saves the three checkpoints, reloads them and evaluates the four strategies on the same five held-out markets. Each episode lasts 200 steps. All market data is generated locally. This small run checks the experiment pipeline. The multi-seed studies below provide the performance estimates.
+The runner trains each learner for 20 episodes, saves the three checkpoints, reloads them and evaluates the four strategies on the same five held-out markets. Each episode lasts 200 steps. All market data is generated locally. This small run checks the experiment pipeline. The multi seed studies below provide the performance estimates.
 
 Omitting `--methods` runs Q-learning, SARSA and the fixed-spread baseline. The learners share the training market seed (`--seed`) and use `--seed + 1` for agent randomness. By default the held-out market seeds start at 1,000,000 across training runs. Set `--eval-seed-start` to choose another panel. To compare several inventory penalties, add `--zeta 0 0.03 0.1`. See `python run_experiment.py --help` for the full options.
 
@@ -417,13 +417,13 @@ Each invocation prints its own completed `run-*/` directory under `--out`. Use t
 | `learning_curves.png`, `tradeoff.png` | Smoothed training returns and mean liquidated PnL versus RMS inventory across the requested penalties |
 | `summary.csv`, `episodes.csv` | Combined tables across the requested penalties, identified by `zeta` |
 
-For compatibility with the original runner, the latest summary tables, plots and tabular model files are also available directly under `--out`. The combined tables use the original name `fixed_spread_2` for the two-tick baseline. The per-penalty tables use `fixed_spread` for the same policy.
+For compatibility with the original runner, the latest summary tables, plots and tabular model files are also available directly under `--out`. The combined tables use the original name `fixed_spread_2` for the two tick baseline. The per penalty tables use `fixed_spread` for the same policy.
 
-PnL includes the terminal liquidation charge. RMS inventory measures post-trade inventory exposure in asset units. Fill ratio is the fraction of arriving orders executed, with zero-order episodes excluded from its mean. The Sharpe-like statistic divides mean liquidated PnL by its standard deviation across markets. Penalized return deducts the quadratic inventory penalties from PnL.
+PnL includes the terminal liquidation charge. RMS inventory measures post trade inventory exposure in asset units. Fill ratio is the fraction of arriving orders executed, with zero-order episodes excluded from its mean. The Sharpe like statistic divides mean liquidated PnL by its standard deviation across markets. Penalized return deducts the quadratic inventory penalties from PnL.
 
 ## Replay one saved policy
 
-Run this Python example from the repository root in the same environment. It loads the DQN trained with market seed 101 from the formal study archive. Both strategies trade on the first held-out market of that study.
+Run this Python example from the repository root in the same environment. It loads the DQN trained with market seed 101 from the formal study archive. Both strategies trade on the first held out market of that study.
 
 ```python
 from io import BytesIO
