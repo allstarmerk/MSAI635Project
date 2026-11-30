@@ -18,7 +18,7 @@ Instead of typing each block, run a script that does the whole demo below in ord
 | Start at a later demo (here Demo 3) | `.\live_demo.ps1 -From 3` | `bash live_demo.sh --from 3` |
 | Skip the test check | `.\live_demo.ps1 -SkipTests` | `bash live_demo.sh --skip-tests` |
 
-During Demo 1, press **Enter** in the terminal (not Ctrl+C) when done with the trading page; the script closes it and continues. If Windows says running scripts is disabled, use `powershell -ExecutionPolicy Bypass -File .\live_demo.ps1` instead. The script uses the project's `.venv` directly, so activating it first is optional.
+During Demo 1, press **Enter** in the terminal (not Ctrl+C) when done with the trading page; the script closes it and continues. If Windows says running scripts is disabled, use `powershell -ExecutionPolicy Bypass -File .\live_demo.ps1` instead. The script works wherever the project folder is saved and can be started from any folder. It uses the project's `.venv` (or `venv`) directly, so activating it first is optional; without one, it uses the activated environment or `python` on the PATH. Before starting, it prints the project folder and Python it found and checks that the packages are installed and the saved models are present, so a setup problem shows up right away instead of in the middle of the demo.
 
 ### Windows (PowerShell)
 

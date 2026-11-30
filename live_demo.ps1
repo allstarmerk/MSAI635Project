@@ -20,9 +20,37 @@ param(
 $ErrorActionPreference = "Continue"
 Set-Location -Path $PSScriptRoot
 
-$Python = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
-if (-not (Test-Path $Python)) {
-    Write-Host "No .venv found in $PSScriptRoot. Follow 'First time on a new computer' in the README first." -ForegroundColor Red
+[Environment]::CurrentDirectory = $PSScriptRoot
+
+# Use the project's .venv (or venv), else the environment that is already
+# active, else whatever "python" is on the PATH.
+$Python = $null
+foreach ($candidate in @(
+        (Join-Path $PSScriptRoot ".venv\Scripts\python.exe"),
+        (Join-Path $PSScriptRoot "venv\Scripts\python.exe"))) {
+    if (Test-Path $candidate) { $Python = $candidate; break }
+}
+if (-not $Python -and $env:VIRTUAL_ENV -and (Test-Path (Join-Path $env:VIRTUAL_ENV "Scripts\python.exe"))) {
+    $Python = Join-Path $env:VIRTUAL_ENV "Scripts\python.exe"
+}
+if (-not $Python) {
+    $found = Get-Command python -ErrorAction SilentlyContinue
+    if ($found) { $Python = $found.Source }
+}
+if (-not $Python) {
+    Write-Host "No Python found. Follow 'First time on a new computer' in the README first." -ForegroundColor Red
+    exit 1
+}
+Write-Host "Project folder: $PSScriptRoot"
+Write-Host "Python:         $Python"
+& $Python -c "import numpy, pandas, matplotlib, gymnasium, pytest" 2>$null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "This Python is missing the project's packages. Run:" -ForegroundColor Red
+    Write-Host "  `"$Python`" -m pip install -r requirements.txt" -ForegroundColor Red
+    exit 1
+}
+if (-not (Test-Path "experiments\dqn\runs.zip")) {
+    Write-Host "The saved models are missing. Run 'git checkout DevBranch' and 'git pull' first." -ForegroundColor Red
     exit 1
 }
 
@@ -82,7 +110,8 @@ if (-not $SkipTests) {
 if ($From -le 1) {
     Write-Banner "Demo 1: live trading page"
     Write-Host "Starting the page; it opens in the browser."
-    $server = Start-Process -FilePath $Python -ArgumentList "run_demo.py" -NoNewWindow -PassThru
+    $server = Start-Process -FilePath $Python -ArgumentList "`"$(Join-Path $PSScriptRoot 'run_demo.py')`"" `
+        -WorkingDirectory $PSScriptRoot -NoNewWindow -PassThru
     Start-Sleep -Seconds 4
     if ($server.HasExited) { Stop-Demo "The trading page did not start (exit code $($server.ExitCode))." }
     Write-Host ""

@@ -23,12 +23,27 @@ done
 
 cd "$(dirname "$0")" || exit 1
 
-if [ -x .venv/bin/python ]; then
-  PY=.venv/bin/python
-elif [ -x .venv/Scripts/python.exe ]; then
-  PY=.venv/Scripts/python.exe
-else
-  echo "No .venv found in $(pwd). Follow 'First time on a new computer' in the README first."
+# Use the project's .venv (or venv), else the environment that is already
+# active, else whatever python3/python is on the PATH.
+PY=""
+for candidate in .venv/bin/python venv/bin/python .venv/Scripts/python.exe venv/Scripts/python.exe \
+                 "${VIRTUAL_ENV:-/nonexistent}/bin/python" "${VIRTUAL_ENV:-/nonexistent}/Scripts/python.exe"; do
+  if [ -x "$candidate" ]; then PY="$candidate"; break; fi
+done
+if [ -z "$PY" ]; then PY="$(command -v python3 || command -v python)"; fi
+if [ -z "$PY" ]; then
+  echo "No Python found. Follow 'First time on a new computer' in the README first."
+  exit 1
+fi
+echo "Project folder: $(pwd)"
+echo "Python:         $PY"
+if ! "$PY" -c "import numpy, pandas, matplotlib, gymnasium, pytest" 2>/dev/null; then
+  echo "This Python is missing the project's packages. Run:"
+  echo "  \"$PY\" -m pip install -r requirements.txt"
+  exit 1
+fi
+if [ ! -f experiments/dqn/runs.zip ]; then
+  echo "The saved models are missing. Run 'git checkout DevBranch' and 'git pull' first."
   exit 1
 fi
 
