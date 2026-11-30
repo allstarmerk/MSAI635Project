@@ -6,7 +6,7 @@ Can a market maker earn spread revenue while holding less inventory? The simulat
 
 ## Live demo runbook
 
-This is the section to use for the live demo. Run it on a computer where the project is already set up; if it isn't, Follow [First time on a new computer](#first-time-on-a-new-computer) beforehand. Follow the **Windows** or **macOS** version depending on the laptop, and each one is complete on its own. The whole demo takes about five minutes. The full list of commands, including the long optional runs, is in [Step-by-step commands](#step-by-step-commands).
+This is the section to use for the live demo. Run it on a computer where the project is already set up; if it isn't, follow [First time on a new computer](#first-time-on-a-new-computer) beforehand. Follow the **Windows** or **macOS** version depending on the laptop, and each one is complete on its own. The whole demo takes about five minutes. The full list of commands, including the long optional runs, is in [Step-by-step commands](#step-by-step-commands).
 
 ### One-command version
 
@@ -22,7 +22,7 @@ During Demo 1, press **Enter** in the terminal (not Ctrl+C) when done with the t
 
 ### Windows (PowerShell)
 
-open PowerShell and run each block in order.
+Open PowerShell and run each block in order.
 
 **Before presenting: get ready** (about 30 seconds)
 
@@ -34,7 +34,7 @@ git pull
 python -m pytest -q tests
 ```
 
-replace the `cd` path with the project folder, or skip that line if the terminal is already open there. The last line should report `83 passed`.
+Replace the `cd` path with the project folder, or skip that line if the terminal is already open there. The last line should report `83 passed`.
 
 **Demo 1: live trading page** (opens in the browser)
 
@@ -42,7 +42,7 @@ replace the `cd` path with the project folder, or skip that line if the terminal
 python run_demo.py
 ```
 
-press **Play** to show DQN and the fixed spread trading the same market side by side, then type another number in **Market seed** and select **Load market** to show a different market. When  done, go back to the terminal and press **Ctrl+C** to stop the page before the next command.
+Press **Play** to show DQN and the fixed spread trading the same market side by side, then type another number in **Market seed** and select **Load market** to show a different market. When done, go back to the terminal and press **Ctrl+C** to stop the page before the next command.
 
 **Demo 2: train the agents live** (about 5 seconds), then open the charts
 
@@ -83,7 +83,7 @@ start results\five-strategy\summary\strategy_means.csv
 
 ### macOS (Terminal)
 
-open Terminal and run each block in order.
+Open Terminal and run each block in order.
 
 **Before presenting: get ready** (about 30 seconds)
 
@@ -95,7 +95,7 @@ source .venv/bin/activate
 python -m pytest -q tests
 ```
 
-replace the `cd` path with the project folder, or skip that line if the terminal is already open there. The last line should report `83 passed`.
+Replace the `cd` path with the project folder, or skip that line if the terminal is already open there. The last line should report `83 passed`.
 
 **Demo 1: live trading page** (opens in the browser)
 
@@ -103,7 +103,7 @@ replace the `cd` path with the project folder, or skip that line if the terminal
 python run_demo.py
 ```
 
-press **Play** to show DQN and the fixed spread trading the same market side by side, then type another number in **Market seed** and select **Load market** to show a different market. When  done, go back to the terminal and press **Ctrl+C** to stop the page before the next command.
+Press **Play** to show DQN and the fixed spread trading the same market side by side, then type another number in **Market seed** and select **Load market** to show a different market. When done, go back to the terminal and press **Ctrl+C** to stop the page before the next command.
 
 **Demo 2: train the agents live** (about 5 seconds), then open the charts
 
@@ -144,7 +144,7 @@ open results/five-strategy/summary/strategy_means.csv
 
 ## Setup
 
-use Python 3.11 (Python 3.14 also works). Our combined work currently lives on `DevBranch`; once it's merged into `main`, the `git checkout DevBranch` line can be skipped.
+Use Python 3.11 (Python 3.14 also works). Our combined work currently lives on `DevBranch`; once it's merged into `main`, the `git checkout DevBranch` line can be skipped.
 
 ### Project already on this computer (start here)
 
@@ -204,9 +204,9 @@ Each time open a new terminal window,  `cd` into the project folder and activate
 
 ## Step-by-step commands
 
-run every command from the project folder with the environment active. Blocks marked **Windows and macOS** are typed the same way on both; where the shells differ, the blocks are labeled **Windows (PowerShell)** and **macOS / Linux**. Outputs go to `results/`, which Git ignores.
+Run every command from the project folder with the environment active. Blocks marked **Windows and macOS** are typed the same way on both; where the shells differ, the blocks are labeled **Windows (PowerShell)** and **macOS / Linux**. Outputs go to `results/`, which Git ignores.
 
-Only the live trading page opens a window by itself. The other steps print a short summary in the terminal and save charts (`.png`) and tables (`.csv`) under `results/`, and I list what to open after each step. To open a file or folder from the terminal, type `start` before its path on Windows or `open` on macOS (`xdg-open` on Linux). Charts open in the image viewer, tables in Excel or Numbers, and folders in File Explorer or Finder.
+Only the live trading page opens a window by itself. The other steps print a short summary in the terminal and save charts (`.png`) and tables (`.csv`) under `results/`, and each step below lists what to open. To open a file or folder from the terminal, type `start` before its path on Windows or `open` on macOS (`xdg-open` on Linux). Charts open in the image viewer, tables in Excel or Numbers, and folders in File Explorer or Finder.
 
 **1. Live trading page** (opens a browser page; press Ctrl+C in the terminal to stop; [details](#about-the-live-trading-page))
 
@@ -379,7 +379,7 @@ python run_ppo_study.py train --archive results/ppo-full/models.zip --workers 8
 python run_ppo_study.py evaluate --archive results/ppo-full/models.zip --out results/ppo-full/eval --workers 8
 ```
 
-When retrained PPO, continuous PPO reproduced the published table exactly. Discrete PPO came out slightly different because I used newer Python and NumPy versions than the published run (Python 3.11.2, NumPy 2.4.6), but its averages were very close.
+After retraining PPO, continuous PPO reproduced the published table exactly. Discrete PPO came out slightly different because the retraining used newer Python and NumPy versions than the published run (Python 3.11.2, NumPy 2.4.6), but its averages were very close.
 
 View the results on Windows (PowerShell):
 
